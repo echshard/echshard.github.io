@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { validateDeck } from '@core-duel/shared';
-import { BANLIST, CARDS_BY_ID } from '../data';
+import { BANLIST, CARDS_BY_ID, CPU_DECK } from '../data';
 import type { AppState } from '../store';
 
 export interface LocalStart {
-  deckIds: [string, string];
+  decks: [{ main: number[]; extra: number[] }, { main: number[]; extra: number[] }];
   names: [string, string];
   first: 'random' | 0 | 1;
   hide: boolean;
+  /** CPU 대전: CPU가 맡는 자리 */
+  cpu?: 0 | 1;
 }
 
 /** 한 화면에서 둘이 번갈아 하는 대전 준비 */
@@ -81,7 +83,84 @@ export function LocalSetup({ state, onStart, busy }: { state: AppState; onStart:
         type="button"
         className="btn primary big"
         disabled={busy || !d0 || !d1}
-        onClick={() => onStart({ deckIds: [d0, d1], names: [n0.trim() || '플레이어 1', n1.trim() || '플레이어 2'], first: who, hide })}
+        onClick={() => {
+          const a = state.decks.find((d) => d.id === d0)!;
+          const b = state.decks.find((d) => d.id === d1)!;
+          onStart({ decks: [a, b], names: [n0.trim() || '플레이어 1', n1.trim() || '플레이어 2'], first: who, hide });
+        }}
+      >
+        {busy ? '엔진 불러오는 중…' : '대전 시작'}
+      </button>
+    </section>
+  );
+}
+
+/** CPU 대전 준비: 내 덱과 CPU 덱, 선공 */
+export function CpuSetup({ state, onStart, busy, myName }: { state: AppState; onStart: (s: LocalStart) => void; busy: boolean; myName: string }) {
+  const valid = state.decks.filter((d) => validateDeck(d, CARDS_BY_ID, BANLIST).ok);
+  const [mine, setMine] = useState(valid.find((d) => d.id === state.selectedDeckId)?.id ?? valid[0]?.id ?? '');
+  const [cpuDeck, setCpuDeck] = useState('builtin');
+  const [who, setWho] = useState<'random' | 'me' | 'cpu'>('random');
+
+  if (valid.length === 0)
+    return (
+      <section className="lobby-local">
+        <h2>CPU 대전</h2>
+        <p className="bad-text">규칙에 맞는 덱이 없습니다. 덱 화면에서 먼저 덱을 완성하세요.</p>
+      </section>
+    );
+
+  return (
+    <section className="lobby-local" aria-labelledby="cpu-title">
+      <h2 id="cpu-title">CPU 대전</h2>
+      <p className="muted">컴퓨터가 상대합니다. 기본 상대는 Claude가 짠 확격보 덱으로, 스카이블루 · 확격보와 라우트로 BA까지 전개하고 상대 차례에는 무효로 방해합니다.</p>
+      <div className="local-grid">
+        <label className="field-row">
+          <span>내 덱</span>
+          <select value={mine} onChange={(e) => setMine(e.target.value)}>
+            {valid.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-row">
+          <span>CPU 덱</span>
+          <select value={cpuDeck} onChange={(e) => setCpuDeck(e.target.value)}>
+            <option value="builtin">{CPU_DECK.name} (기본)</option>
+            {valid.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>선공</legend>
+        {(
+          [
+            ['random', '무작위'],
+            ['me', '나'],
+            ['cpu', 'CPU'],
+          ] as const
+        ).map(([v, l]) => (
+          <label key={v} className="radio">
+            <input type="radio" name="cpu-first" checked={who === v} onChange={() => setWho(v)} />
+            {l}
+          </label>
+        ))}
+      </fieldset>
+      <button
+        type="button"
+        className="btn primary big"
+        disabled={busy || !mine}
+        onClick={() => {
+          const a = state.decks.find((d) => d.id === mine)!;
+          const b = cpuDeck === 'builtin' ? CPU_DECK : state.decks.find((d) => d.id === cpuDeck)!;
+          onStart({ decks: [a, b], names: [myName, 'Claude'], first: who === 'random' ? 'random' : who === 'me' ? 0 : 1, hide: false, cpu: 1 });
+        }}
       >
         {busy ? '엔진 불러오는 중…' : '대전 시작'}
       </button>

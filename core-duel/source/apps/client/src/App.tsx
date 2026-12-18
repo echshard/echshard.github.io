@@ -40,9 +40,6 @@ function Shell() {
   }, []);
 
   const startLocal = async (s: LocalStart) => {
-    const decks = s.deckIds.map((id) =>
-      state.decks.find((d) => d.id === id)!,
-    ) as [(typeof state.decks)[0], (typeof state.decks)[0]];
     setBusy(true);
     try {
       const { createLocalDuel } = await import("./duel/local");
@@ -50,13 +47,14 @@ function Shell() {
         s.first === "random" ? (Math.random() < 0.5 ? 0 : 1) : s.first;
       const ctl = await createLocalDuel({
         decks: [
-          { main: decks[0].main, extra: decks[0].extra },
-          { main: decks[1].main, extra: decks[1].extra },
+          { main: s.decks[0].main, extra: s.decks[0].extra },
+          { main: s.decks[1].main, extra: s.decks[1].extra },
         ],
         names: s.names,
         firstSeat,
         chainMode: state.settings.chainMode,
         hide: s.hide,
+        cpu: s.cpu,
       });
       setDuel(ctl);
       setScreen("duel");

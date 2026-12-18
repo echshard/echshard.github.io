@@ -1,8 +1,8 @@
 // 한 화면 2인 대전: 듀얼 엔진(WASM)을 브라우저에서 직접 돌린다
-import { DuelSession, loadCore, type ChainMode, type DeckList, type OcgCoreSync, type Seat } from '@core-duel/engine';
+import { DuelSession, botAnswer, loadCore, newBotMemory, type ChainMode, type DeckList, type OcgCoreSync, type Seat } from '@core-duel/engine';
 import type { Answer } from '@core-duel/engine/protocol';
 import wasmUrl from 'ocgcore-wasm/lib/ocgcore.sync.wasm?url';
-import { CARDS } from '../data';
+import { CARDS, CARDS_BY_ID } from '../data';
 import type { ControllerState, DuelController } from './controller';
 
 const lib = import.meta.glob('../../../../packages/engine/lua/lib/*.lua', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -28,6 +28,8 @@ export interface LocalOptions {
   chainMode: ChainMode;
   /** 차례가 바뀔 때 화면 가리기 */
   hide: boolean;
+  /** CPU가 맡는 자리 (없으면 둘 다 사람) */
+  cpu?: Seat;
 }
 
 export async function createLocalDuel(opts: LocalOptions): Promise<DuelController> {
@@ -45,11 +47,18 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
   });
   session.setChainMode(0, opts.chainMode);
   session.setChainMode(1, opts.chainMode);
+  // CPU는 체인할 수 있는 때마다 직접 판단한다
+  if (opts.cpu !== undefined) session.setChainMode(opts.cpu, 'when-possible');
   session.start();
+  const cpu = opts.cpu;
+  const human: Seat = cpu === undefined ? 0 : ((1 - cpu) as Seat);
+  const mem = newBotMemory();
+  let botTimer = 0;
+  let disposed = false;
 
   const listeners = new Set<() => void>();
-  let seat: Seat = session.currentPrompt?.player ?? opts.firstSeat;
-  let cover: ControllerState['cover'] = opts.hide ? { nextSeat: seat } : null;
+  let seat: Seat = cpu !== undefined ? human : session.currentPrompt?.player ?? opts.firstSeat;
+  let cover: ControllerState['cover'] = opts.hide && cpu === undefined ? { nextSeat: seat } : null;
   let error: string | null = null;
   let state: ControllerState;
 
@@ -58,15 +67,42 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
     listeners.forEach((f) => f());
   };
   rebuild();
+  if (cpu !== undefined) window.setTimeout(() => afterChange(), 0);
 
   const afterChange = () => {
     const next = session.currentPrompt?.player;
+    if (cpu !== undefined) {
+      rebuild();
+      if (next === cpu && !session.ended) scheduleBot();
+      return;
+    }
     if (next !== undefined && next !== seat) {
       if (opts.hide) cover = { nextSeat: next };
       else seat = next;
     }
     rebuild();
   };
+
+  /** CPU 차례: 사람이 따라볼 수 있게 조금 뜸을 들인 뒤 대답한다 */
+  function scheduleBot() {
+    window.clearTimeout(botTimer);
+    const p = session.currentPrompt;
+    if (!p || cpu === undefined) return;
+    const delay = p.kind === 'idle' || p.kind === 'battle' ? 700 : p.kind === 'chain' ? 350 : 450;
+    botTimer = window.setTimeout(() => {
+      if (disposed) return;
+      const q = session.currentPrompt;
+      if (!q || q.player !== cpu || session.ended) return;
+      try {
+        const ans = botAnswer({ prompt: q, view: session.buildView(cpu), cards: CARDS_BY_ID, mem });
+        session.respond(cpu, ans, q.id);
+      } catch (e) {
+        console.error('[cpu]', e);
+        session.surrender(cpu);
+      }
+      afterChange();
+    }, delay);
+  }
 
   return {
     get: () => state,
@@ -80,6 +116,7 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
     },
     surrender() {
       session.surrender(seat);
+      window.clearTimeout(botTimer);
       rebuild();
     },
     uncover() {
@@ -88,6 +125,8 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
       rebuild();
     },
     dispose() {
+      disposed = true;
+      window.clearTimeout(botTimer);
       session.destroy();
       listeners.clear();
     },

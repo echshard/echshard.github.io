@@ -35,7 +35,7 @@
 /* 가운데: 대전 타일 + 덱 패널 */
 .home-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; padding: 6px 34px 22px; min-height: 0; }
 .duel-hub { display: grid; grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; min-height: 0; }
-.tile-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; min-height: 0; }
+.tile-pair { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; min-height: 0; }
 
 .tile {
   position: relative;
@@ -57,8 +57,8 @@
 .tile-body { position: absolute; left: 34px; bottom: 30px; right: 34px; display: grid; gap: 6px; }
 .tile-title { font-size: clamp(26px, 3.4vw, 44px); font-weight: 900; letter-spacing: -0.02em; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
 .tile-sub { font-size: 15px; color: rgba(230, 238, 246, 0.82); }
-.tile-pair .tile-title { font-size: clamp(20px, 2.2vw, 28px); }
-.tile-pair .tile-body { left: 28px; bottom: 24px; }
+.tile-pair .tile-title { font-size: clamp(18px, 1.9vw, 26px); }
+.tile-pair .tile-body { left: 24px; right: 18px; bottom: 22px; }
 
 /* 랭크 매치: 덱 대표 카드 그림, 없으면 청록 빛 */
 .tile-hero .tile-art {
@@ -74,6 +74,7 @@
 @keyframes statusPulse { 50% { box-shadow: 0 0 0 6px rgba(242, 193, 78, 0.18); } }
 
 .tile-room .tile-art { background: radial-gradient(circle at 85% 30%, rgba(155, 120, 255, 0.35), transparent 45%), repeating-linear-gradient(135deg, transparent 0 18px, rgba(255, 255, 255, 0.03) 18px 19px), linear-gradient(135deg, #1d1840, #0d1226); }
+.tile-cpu .tile-art { background: radial-gradient(circle at 82% 28%, rgba(82, 211, 223, 0.32), transparent 45%), repeating-linear-gradient(90deg, transparent 0 22px, rgba(82, 211, 223, 0.05) 22px 23px), linear-gradient(135deg, #0f2a33, #0b1420); }
 .tile-local .tile-art { background: radial-gradient(circle at 80% 25%, rgba(255, 170, 90, 0.3), transparent 45%), repeating-linear-gradient(45deg, transparent 0 18px, rgba(255, 255, 255, 0.03) 18px 19px), linear-gradient(135deg, #2a1d14, #0e1520); }
 
 /* 오른쪽: 대전에 쓸 덱 */

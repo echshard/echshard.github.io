@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type Card, validateDeck } from '@core-duel/shared';
 import { BANLIST, CARDS_BY_ID } from '../data';
 import type { AppActions, AppState, ChainMode } from '../store';
-import { LocalSetup, type LocalStart } from './LocalSetup';
+import { CpuSetup, LocalSetup, type LocalStart } from './LocalSetup';
 import { CardFrame } from './CardFrame';
 import { OnlinePanel } from '../online/OnlinePanel';
 import { useOnline } from '../online/OnlineContext';
@@ -24,7 +24,7 @@ const CHAIN_LABEL: Record<ChainMode, string> = {
   always: '항상 확인',
 };
 
-type Sheet = 'online' | 'local' | 'settings' | 'deck' | null;
+type Sheet = 'online' | 'local' | 'cpu' | 'settings' | 'deck' | null;
 
 /** 덱의 대표 카드: 그림이 있는 카드 중 엑스트라 덱 → 메인 덱 순, 없으면 메인 덱 첫 카드 */
 function keyCardOf(ids: number[]): Card | null {
@@ -111,6 +111,13 @@ export function Lobby({ state, actions, goEdit, goDecks, onLocal, localBusy }: P
                 <span className="tile-sub">6자리 코드로 친구와 대전</span>
               </span>
             </button>
+            <button type="button" className="tile tile-cpu" onClick={() => setSheet('cpu')}>
+              <span className="tile-art" aria-hidden="true" />
+              <span className="tile-body">
+                <span className="tile-title">CPU 대전</span>
+                <span className="tile-sub">Claude의 확격보 덱과 한 판</span>
+              </span>
+            </button>
             <button type="button" className="tile tile-local" onClick={() => setSheet('local')}>
               <span className="tile-art" aria-hidden="true" />
               <span className="tile-body">
@@ -175,6 +182,7 @@ export function Lobby({ state, actions, goEdit, goDecks, onLocal, localBusy }: P
             </button>
             {sheet === 'online' && <OnlinePanel deck={deck} decks={state.decks} canPlay={canPlay} />}
             {sheet === 'local' && <LocalSetup state={state} onStart={onLocal} busy={localBusy} />}
+            {sheet === 'cpu' && <CpuSetup state={state} onStart={onLocal} busy={localBusy} myName={online.user?.name ?? '나'} />}
             {sheet === 'deck' && (
               <section className="deck-pick">
                 <h2>덱 고르기</h2>
