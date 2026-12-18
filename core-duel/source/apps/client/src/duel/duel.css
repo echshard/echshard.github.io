@@ -773,3 +773,8 @@ button.pile:hover .pile-slot { transform: translateY(-2px); }
 .sp-item { font-family: var(--ui); font-size: 12px; font-weight: 700; letter-spacing: -0.02em; padding: 10px 6px 9px; gap: 7px; }
 .sp-item > :last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; min-height: 2.5em; }
 .sp-item .pc-stat, .sp-item .pc-star { display: none; }
+
+/* 상대 손패: 내 손패와 같은 크기와 부채꼴, 위쪽 가장자리에 거꾸로 걸친다 */
+.opp-hand { position: relative; z-index: 3; align-items: flex-start; padding-top: 0; margin-top: calc(var(--hw) * -0.72); pointer-events: auto; }
+.opp-slot { margin: 0 calc(var(--hw) * -0.04); transform: rotate(calc(var(--i) * -2.2deg)) translateY(calc(var(--i) * var(--i) * -1.6px)); transform-origin: 50% -60%; }
+.opp-slot .pc { --w: var(--hw); margin: 0; }

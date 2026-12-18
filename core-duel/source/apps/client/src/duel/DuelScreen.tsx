@@ -688,7 +688,9 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
       <div className="arena" ref={arenaRef} onClick={() => setPhaseOpen(false)}>
         <div className="opp-hand" aria-label={`상대 패 ${P[opp].hand.length}장`}>
           {P[opp].hand.map((c, i) => (
-            <Piece key={i} view={c} size="sm" onHover={() => c.code && setDetail(c.code)} />
+            <div key={i} className="opp-slot" style={{ ['--i' as string]: i - (P[opp].hand.length - 1) / 2 }}>
+              <Piece view={c} size="hand" onHover={() => c.code && setDetail(c.code)} />
+            </div>
           ))}
         </div>
         {plate(opp)}
