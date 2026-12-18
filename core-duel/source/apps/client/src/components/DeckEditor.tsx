@@ -70,6 +70,13 @@ export function DeckEditor({ state, actions, toast, deckId, onBack }: Props) {
     actions.updateDeck(deck.id, { [zone]: arr });
   };
 
+  /** 그 카드 1장을 덱에서 뺀다 (뒤에 있는 것부터) */
+  const removeOne = (card: Card) => {
+    const z: DeckZone = zoneFor(card);
+    const i = deck[z].lastIndexOf(card.id);
+    if (i >= 0) removeAt(z, i);
+  };
+
   const sortDeck = (mode: SortMode) =>
     actions.updateDeck(deck.id, { main: sortIds(deck.main, CARDS_BY_ID, mode), extra: sortIds(deck.extra, CARDS_BY_ID, mode) });
 
@@ -153,7 +160,24 @@ export function DeckEditor({ state, actions, toast, deckId, onBack }: Props) {
 
   return (
     <div className="editor dk">
-      <CardDetail card={selected} />
+      <CardDetail
+        card={selected}
+        actions={
+          selected && (
+            <div className="cd-deck">
+              <button type="button" className="cd-btn minus" disabled={countCopies(deck, selected.id) === 0} onClick={() => removeOne(selected)} aria-label={`${selected.name} 1장 빼기`}>
+                − 빼기
+              </button>
+              <span className="cd-count">
+                덱에 <b>{countCopies(deck, selected.id)}</b> / {copyLimit(selected.id, BANLIST)}장
+              </span>
+              <button type="button" className="cd-btn plus" disabled={countCopies(deck, selected.id) >= copyLimit(selected.id, BANLIST)} onClick={() => add(selected)} aria-label={`${selected.name} 1장 넣기`}>
+                + 넣기
+              </button>
+            </div>
+          )
+        }
+      />
 
       <main className="deck-col">
         <div className="deck-bar ed-head">
