@@ -80,18 +80,18 @@ function Shell() {
 
   return (
     <div className="app">
-      {screen !== "duel" && (
+      {screen === "editor" && (
         <header className="topbar">
           <h1 className="logo">코어 듀얼</h1>
           {
             <nav aria-label="화면">
               <button
                 type="button"
-                className={screen === "lobby" ? "tab on" : "tab"}
-                aria-current={screen === "lobby" ? "page" : undefined}
+                className="tab"
+                
                 onClick={() => setScreen("lobby")}
               >
-                로비
+                ← 홈
               </button>
               <button
                 type="button"
