@@ -106,3 +106,25 @@ describe('공용 패 트랩', () => {
     expect(d.canChain('벨')).toBe(false);
   });
 });
+
+describe('금제 (2026년 12월)', () => {
+  it('준제한 2장, 제한 1장', async () => {
+    const banlist = (await import('../../../config/banlist.json', { with: { type: 'json' } })).default as { limits: Record<string, number> };
+    expect(banlist.limits).toMatchObject({ '100301': 2, '100107': 2, '100309': 2, '100311': 1, '100401': 2, '100402': 1 });
+  });
+  it('CPU 덱이 금제를 지킨다', async () => {
+    const { validateDeck } = await import('@core-duel/shared');
+    const cards = (await import('../../cards/data/cards.json', { with: { type: 'json' } })).default as any[];
+    const banlist = (await import('../../../config/banlist.json', { with: { type: 'json' } })).default as any;
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    const byName = new Map(cards.map((c) => [c.name, c.id]));
+    const src = (await import('node:fs')).readFileSync(new URL('../../../apps/client/src/data.ts', import.meta.url), 'utf8');
+    const block = src.slice(src.indexOf('export const CPU_DECK'));
+    const ids = (part: string) => [...part.matchAll(/many\('([^']+)', (\d)\)/g)].flatMap((m) => Array(Number(m[2])).fill(byName.get(m[1])));
+    const main = ids(block.slice(block.indexOf('main:'), block.indexOf('extra:')));
+    const extra = ids(block.slice(block.indexOf('extra:')));
+    const v = validateDeck({ id: 'c', name: 'c', main, extra, updatedAt: 0 } as any, byId as any, banlist);
+    expect(v.issues).toEqual([]);
+    expect(main.length).toBe(30);
+  });
+});

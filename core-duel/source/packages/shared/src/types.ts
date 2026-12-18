@@ -70,6 +70,8 @@ export type DeckZone = 'main' | 'extra';
 
 export interface Banlist {
   name: string;
+  /** 적용 날짜 (YYYY-MM-DD) */
+  date?: string;
   /** 카드 id → 허용 장수 (0 = 금지, 1 = 제한, 2 = 준제한) */
   limits: Record<string, number>;
 }

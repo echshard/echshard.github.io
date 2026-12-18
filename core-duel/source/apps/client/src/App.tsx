@@ -4,13 +4,14 @@ import { Lobby } from "./components/Lobby";
 import { DeckEditor } from "./components/DeckEditor";
 import { DeckList } from "./components/DeckList";
 import { Help } from "./components/Help";
+import { BanList } from "./components/BanList";
 import type { LocalStart } from "./components/LocalSetup";
 import type { DuelController } from "./duel/controller";
 import { DuelScreen } from "./duel/DuelScreen";
 import { OnlineProvider, useOnline } from "./online/OnlineContext";
 import { PreDuelOverlay } from "./online/OnlinePanel";
 
-type Screen = "lobby" | "decks" | "editor" | "help" | "duel";
+type Screen = "lobby" | "decks" | "editor" | "help" | "ban" | "duel";
 
 export function App() {
   return (
@@ -92,12 +93,14 @@ function Shell() {
           goEdit={() => editDeck(state.selectedDeckId)}
           goDecks={() => setScreen("decks")}
           goHelp={() => setScreen("help")}
+          goBan={() => setScreen("ban")}
           toast={toast}
           onLocal={startLocal}
           localBusy={busy}
         />
       )}
       {screen === "help" && <Help onBack={() => setScreen("lobby")} />}
+      {screen === "ban" && <BanList onBack={() => setScreen("lobby")} />}
       {screen === "decks" && (
         <DeckList state={state} actions={actions} toast={toast} onBack={() => setScreen("lobby")} onEdit={editDeck} />
       )}
