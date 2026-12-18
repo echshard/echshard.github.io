@@ -14,6 +14,15 @@ export interface StoredDeck {
 
 export class Db {
   private db: DatabaseSync;
+  /** 쓰기가 있을 때마다 불린다 (외부 보관용) */
+  onWrite: (() => void) | null = null;
+  private wrote() {
+    this.onWrite?.();
+  }
+  /** WAL 내용을 본 파일에 합친다 (파일 통째로 복사하기 전에) */
+  checkpoint() {
+    this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  }
 
   constructor(file: string) {
     if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
@@ -73,6 +82,7 @@ export class Db {
 
   createUser(name: string, password: string): PublicUser {
     const info = this.db.prepare('INSERT INTO users (name, pass, created) VALUES (?, ?, ?)').run(name, this.hash(password), Date.now());
+    this.wrote();
     return this.getUser(Number(info.lastInsertRowid))!;
   }
   login(name: string, password: string): PublicUser | null {
@@ -90,6 +100,7 @@ export class Db {
   newSession(userId: number): string {
     const token = randomBytes(24).toString('base64url');
     this.db.prepare('INSERT INTO sessions (token, user_id, created) VALUES (?, ?, ?)').run(token, userId, Date.now());
+    this.wrote();
     return token;
   }
   userByToken(token: string | null | undefined): PublicUser | null {
@@ -99,6 +110,7 @@ export class Db {
   }
   deleteSession(token: string): void {
     this.db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    this.wrote();
   }
 
   // ───── 덱 ─────
@@ -122,6 +134,7 @@ export class Db {
       const ins = this.db.prepare('INSERT INTO decks (user_id, id, name, main, extra, updated) VALUES (?, ?, ?, ?, ?, ?)');
       for (const d of decks) ins.run(userId, d.id, d.name, JSON.stringify(d.main), JSON.stringify(d.extra), d.updatedAt);
       this.db.exec('COMMIT');
+      this.wrote();
     } catch (e) {
       this.db.exec('ROLLBACK');
       throw e;
@@ -131,12 +144,14 @@ export class Db {
   // ───── 전적 ─────
   applyResult(winnerId: number | null, loserId: number | null, ratings?: { winner: number; loser: number }): void {
     if (winnerId !== null) this.db.prepare('UPDATE users SET wins = wins + 1' + (ratings ? ', rating = ?' : '') + ' WHERE id = ?').run(...((ratings ? [ratings.winner, winnerId] : [winnerId]) as [number, number]));
+    this.wrote();
     if (loserId !== null) this.db.prepare('UPDATE users SET losses = losses + 1' + (ratings ? ', rating = ?' : '') + ' WHERE id = ?').run(...((ratings ? [ratings.loser, loserId] : [loserId]) as [number, number]));
   }
   saveMatch(m: { ranked: boolean; p0: number; p1: number; winner: number | null; reason: string; log: unknown; replay: unknown }): number {
     const info = this.db
       .prepare('INSERT INTO matches (ranked, p0, p1, winner, reason, log, replay, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .run(m.ranked ? 1 : 0, m.p0, m.p1, m.winner, m.reason, JSON.stringify(m.log), JSON.stringify(m.replay), Date.now());
+    this.wrote();
     return Number(info.lastInsertRowid);
   }
   /** 내가 참가한 대전의 리플레이 (시드, 선공, 덱, 응답) */

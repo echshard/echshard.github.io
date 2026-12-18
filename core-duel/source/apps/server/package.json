@@ -11,11 +11,13 @@
     "@core-duel/cards": "workspace:*",
     "@core-duel/engine": "workspace:*",
     "@core-duel/shared": "workspace:*",
+    "pg": "^8.23.1",
     "tsx": "^4.19.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
     "@types/ws": "^8.5.0"
   },
   "engines": {

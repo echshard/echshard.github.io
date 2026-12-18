@@ -10,6 +10,7 @@ import { makeNodeScriptReader } from '@core-duel/engine/node';
 import type { ClientMsg, PublicUser, ServerMsg } from '@core-duel/engine/online';
 import { type Banlist, type Card, validateDeck } from '@core-duel/shared';
 import { Db, type StoredDeck } from './db';
+import { Backup, readSnapshot } from './backup';
 import { Match, type Timers } from './match';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,7 +31,21 @@ const readJson = <T>(p: string, fallback: T): T => {
 const timers = readJson<Timers>('config/timers.json', { actionSeconds: 90, responseSeconds: 30, rpsSeconds: 20, reconnectSeconds: 60, timeoutWarnings: 1 });
 const banlist = (): Banlist => readJson<Banlist>('config/banlist.json', { name: '', limits: {} });
 
+// 무료 호스팅용: DATABASE_URL이 있으면 Postgres에 보관해 둔 저장 파일을 먼저 받아 온다
+const backup = process.env.DATABASE_URL ? new Backup(process.env.DATABASE_URL, DB_FILE) : null;
+if (backup) console.log(`[backup] 보관본 ${(await backup.restore()) ? '복원함' : '없음 (새로 시작)'}`);
 const db = new Db(DB_FILE);
+if (backup) {
+  const snap = () => readSnapshot(DB_FILE, () => db.checkpoint());
+  db.onWrite = () => backup.schedule(snap);
+  const shutdown = async () => {
+    await backup.flush(snap);
+    await backup.close();
+    process.exit(0);
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+}
 const core = await loadCore();
 const readScript = makeNodeScriptReader();
 

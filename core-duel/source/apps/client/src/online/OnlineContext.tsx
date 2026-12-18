@@ -233,6 +233,26 @@ export function OnlineProvider({ children }: { children: ReactNode }) {
     sock.onopen = () => duelRef.current?.patch({ status: null });
   }, [onMsg]);
 
+  // 무료 서버는 한동안 접속이 없으면 잠든다. 깨어날 때까지 (최대 약 90초) 건강 확인을 되풀이한다
+  const wake = useCallback(async (base: string) => {
+    const url = `${base.replace(/\/$/, '')}/api/health`;
+    const until = Date.now() + 90_000;
+    let first = true;
+    for (;;) {
+      try {
+        const r = await fetch(url, { cache: 'no-store' });
+        if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) break;
+      } catch {
+        /* 아직 깨는 중 */
+      }
+      if (Date.now() > until) break;
+      if (first) setS((x) => ({ ...x, notice: '서버를 깨우는 중입니다. 오래 쉬었다면 1분쯤 걸려요…' }));
+      first = false;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    if (!first) setS((x) => ({ ...x, notice: null }));
+  }, []);
+
   // 사이트에 기본 서버 주소가 정해져 있으면 (server.json) 따로 넣지 않아도 쓴다
   useEffect(() => {
     if (saved.serverUrl) return;
@@ -248,8 +268,8 @@ export function OnlineProvider({ children }: { children: ReactNode }) {
   // 저장된 로그인으로 자동 접속
   useEffect(() => {
     if (saved.token && saved.serverUrl) {
-      fetch(`${saved.serverUrl.replace(/\/$/, '')}/api/me`, { headers: { authorization: `Bearer ${saved.token}` } })
-        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      wake(saved.serverUrl).then(() => fetch(`${saved.serverUrl.replace(/\/$/, '')}/api/me`, { headers: { authorization: `Bearer ${saved.token}` } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
         .then((j) => {
           setS((x) => ({ ...x, user: j.user }));
           connect();
@@ -265,7 +285,7 @@ export function OnlineProvider({ children }: { children: ReactNode }) {
       wantConn.current = false;
       ws.current?.close();
     };
-  }, [saved, connect]);
+  }, [saved, connect, wake]);
 
   const pushDecks = async (decks: Deck[]) => {
     const r = await fetch(api('/api/decks'), {
@@ -291,6 +311,7 @@ export function OnlineProvider({ children }: { children: ReactNode }) {
     },
     async auth(mode, name, password) {
       try {
+        await wake(stRef.current.serverUrl);
         const r = await fetch(api(`/api/${mode}`), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, password }) });
         const j = await r.json();
         if (!r.ok) return j.error ?? '로그인하지 못했습니다.';

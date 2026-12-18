@@ -95,6 +95,7 @@ export function OnlinePanel({ deck, decks, canPlay }: { deck: Deck | null; decks
             <span>비밀번호</span>
             <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
           </label>
+          {o.notice && <p className="muted">{o.notice}</p>}
           {authErr && <p className="bad-text">{authErr}</p>}
           <button type="submit" className="btn primary" disabled={busy}>
             {mode === 'login' ? '로그인' : '가입하고 시작'}
