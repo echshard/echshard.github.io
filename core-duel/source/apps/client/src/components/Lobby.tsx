@@ -13,6 +13,7 @@ interface Props {
   actions: AppActions;
   goEdit: () => void;
   goDecks: () => void;
+  goHelp: () => void;
   toast: (msg: string) => void;
   onLocal: (s: LocalStart) => void;
   localBusy: boolean;
@@ -32,7 +33,7 @@ function keyCardOf(ids: number[]): Card | null {
   return cards.find((c) => c.imagePath) ?? cards[0] ?? null;
 }
 
-export function Lobby({ state, actions, goEdit, goDecks, onLocal, localBusy }: Props) {
+export function Lobby({ state, actions, goEdit, goDecks, goHelp, onLocal, localBusy }: Props) {
   const online = useOnline();
   const [sheet, setSheet] = useState<Sheet>(null);
   const deck = state.decks.find((d) => d.id === state.selectedDeckId) ?? null;
@@ -168,6 +169,9 @@ export function Lobby({ state, actions, goEdit, goDecks, onLocal, localBusy }: P
         </button>
         <button type="button" className="hn" onClick={goDecks}>
           덱
+        </button>
+        <button type="button" className="hn" onClick={goHelp}>
+          도움말
         </button>
         <button type="button" className="hn" onClick={() => setSheet('settings')}>
           설정
