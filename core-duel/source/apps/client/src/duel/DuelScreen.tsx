@@ -328,8 +328,25 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
         add(a.card, { label: a.act === 'attack' ? (a.direct ? '직접 공격' : '공격') : `발동${a.card.desc ? ` · ${a.card.desc}` : ''}`, answer: { kind: 'battle', i: a.i } });
     if (prompt.kind === 'chain')
       for (const o of prompt.options) add(o.card, { label: `발동${o.card.desc ? ` · ${o.card.desc}` : ''}`, answer: { kind: 'chain', i: o.i } });
+    const rank = (a: MenuAction) => (a.label.startsWith('발동') ? 0 : /소환|공격/.test(a.label) ? 1 : a.label === '세트' ? 2 : 3);
+    for (const [k, list] of m) m.set(k, [...list].sort((x, y) => rank(x) - rank(y)));
     return m;
   }, [prompt]);
+
+  // 놓을 자리 자동 선택 (마스터 듀얼처럼). 링크 마커나 엑스트라 몬스터 존 때문에 자리가 중요할 때만 직접 고른다
+  useEffect(() => {
+    if (!prompt || prompt.kind !== 'place' || prompt.disable || prompt.count !== 1 || s.cover) return;
+    const zs = prompt.zones;
+    const allST = zs.every((z) => z.c === prompt.player && z.l === LOC.SZONE && z.s < 5);
+    const allMain = zs.every((z) => z.c === prompt.player && z.l === LOC.MZONE && z.s < 5);
+    const hasLink = (st?.view.players ?? []).some((pl) => pl.mzone.some((c) => c && cardOf(c.code)?.types.includes('link')));
+    if (!(allST || (allMain && !hasLink))) return;
+    const order = [2, 1, 3, 0, 4];
+    const pick = order.map((i) => zs.find((z) => z.s === i)).find(Boolean) ?? zs[0];
+    const t = window.setTimeout(() => ctl.respond({ kind: 'place', zones: [pick] }, prompt.id), 60);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prompt?.id, s.cover]);
 
   // 필드에서 바로 고르는 선택 (대상 지정 등)
   const fieldPick = useMemo(() => {

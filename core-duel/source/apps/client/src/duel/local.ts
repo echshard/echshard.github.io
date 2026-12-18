@@ -37,6 +37,8 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
     cards: CARDS,
     readScript: (name) => scripts.get(name.split('/').pop()!) ?? null,
     decks: opts.decks,
+    // 개발용: localStorage 'core-duel.debugSetup'에 시작 필드(SeatSetup 2개)를 넣으면 그 상태로 시작
+    setup: debugSetup(),
     firstSeat: opts.firstSeat,
     names: opts.names,
     onScriptError: (t) => console.warn('[script]', t),
@@ -90,4 +92,13 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
       listeners.clear();
     },
   };
+}
+
+function debugSetup() {
+  try {
+    const raw = localStorage.getItem('core-duel.debugSetup');
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
 }
