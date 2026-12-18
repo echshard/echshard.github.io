@@ -65,6 +65,8 @@ export interface CardView {
   equipTo?: CardRef | null;
   /** 이 카드 이름이 원래 카드와 다를 때 원래 코드 */
   originalCode?: number;
+  /** 효과가 무효인 상태 (필드만) */
+  disabled?: boolean;
 }
 
 export interface PlayerView {
@@ -161,7 +163,13 @@ export interface LogEntry {
 /** 화면 연출용 사건 */
 export type DuelEvent =
   | { t: 'attack'; from: CardRef; to: CardRef | null }
-  | { t: 'activate'; ref: CardRef; code: number }
+  | { t: 'activate'; ref: CardRef; code: number; seat: Seat; n: number; desc: string }
+  | { t: 'solving'; n: number }
+  | { t: 'negated'; n: number }
+  | { t: 'chainEnd' }
+  | { t: 'summon'; code: number; seat: Seat; how: 'normal' | 'special' | 'flip' }
+  | { t: 'turn'; turn: number; seat: Seat }
+  | { t: 'phase'; phase: number }
   | { t: 'damage'; seat: Seat; amount: number }
   | { t: 'recover'; seat: Seat; amount: number }
   | { t: 'reveal'; codes: number[]; seat: Seat; title: string };

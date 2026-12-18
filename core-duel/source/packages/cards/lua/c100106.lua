@@ -63,7 +63,8 @@ function s.initial_effect(c)
 	h:SetTarget(s.eqtarget(CARD_BIOCORE_H))
 	h:SetValue(function(e,te,tc)
 		local hc=te:GetHandler()
-		return te:IsActivated() and hc~=tc and hc:IsControler(1-tc:GetControler()) and hc:IsOnField()
+		return te:IsActivated() and hc~=tc and te:GetHandlerPlayer()==1-tc:GetControler()
+			and (te:GetActivateLocation()&LOCATION_ONFIELD)~=0
 	end)
 	c:RegisterEffect(h)
 end

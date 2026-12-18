@@ -143,6 +143,7 @@ await b.connect(handler(b));
 await until(() => b.states > bStatesBefore, 5000, '재접속 후 상태 수신');
 console.log('재접속 성공. 턴', beforeTurn, '→', b.last!.state.view.turn);
 
+await wait(1500);
 a.send({ t: 'duel.surrender' });
 await until(() => !!a.ended && !!b.ended, 5000, '항복 처리');
 console.log('결과:', a.ended!.result.text, 'A 승리?', a.ended!.youWon, 'B 승리?', b.ended!.youWon);

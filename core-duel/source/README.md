@@ -19,21 +19,39 @@ pnpm install
 pnpm dev        # 서버 http://localhost:3001 + 클라이언트 http://localhost:5173
 ```
 
-친구와 온라인으로 하려면 서버를 인터넷에서 접속할 수 있는 곳에 띄웁니다.
+## 서버 올리기 (항상 켜져 있는 온라인 대전)
+
+GitHub Pages는 화면만 올릴 수 있어서, 온라인 대전용 서버는 따로 띄워야 합니다.
+
+### 방법 1: Render (가장 쉬움, 유료 월 몇 달러)
+
+1. https://render.com 에 GitHub 계정으로 가입하고 결제 수단을 등록합니다.
+2. 이 저장소(echshard.github.io) 맨 위에 있는 `render.yaml`로 배포합니다: https://render.com/deploy?repo=https://github.com/echshard/echshard.github.io
+3. 몇 분 뒤 나오는 `https://core-duel-xxxx.onrender.com` 주소를 열면 바로 게임이 나옵니다.
+4. 이 주소를 `core-duel/server.json`의 `url`에 넣으면 GitHub Pages 사이트도 그 서버를 자동으로 씁니다.
+
+무료 플랜(`plan: free`, `disk` 블록 삭제)도 되지만 15분 동안 접속이 없으면 잠들고(다시 깨는 데 약 1분), 잠들 때 계정·전적 저장 파일이 지워집니다.
+
+### 방법 2: Oracle Cloud Always Free (무료로 계속 켜 둠, 설정이 조금 많음)
+
+1. https://www.oracle.com/cloud/free/ 에 가입합니다(카드 인증이 필요하지만 무료 범위에서는 청구되지 않습니다). 홈 리전은 서울(South Korea Central)을 고르세요.
+2. Compute → Instances → Create instance: 이미지 Ubuntu 24.04, 셰이프 `VM.Standard.E2.1.Micro`(Always Free) 또는 `VM.Standard.A1.Flex` 1 OCPU / 6GB.
+3. 인스턴스의 Virtual Cloud Network → Security List에 TCP 80, 443 인바운드 규칙을 추가합니다.
+4. SSH로 접속해 한 줄 실행: `curl -fsSL https://echshard.github.io/core-duel/source/deploy/vm-setup.sh | sudo bash`
+5. 마지막에 나오는 `https://<IP>.sslip.io` 주소가 서버 주소입니다. 같은 명령을 다시 실행하면 최신 코드로 업데이트됩니다.
+
+### 내 컴퓨터에서
 
 ```bash
 pnpm start                      # 클라이언트를 빌드하고 서버가 같은 주소에서 함께 내려줌 (기본 포트 3001)
-# 또는
-docker build -t core-duel . && docker run -p 3001:3001 -v core-duel-data:/app/data core-duel
 ```
-
-서버 주소로 접속하면 바로 온라인 대전을 쓸 수 있습니다. 정적 사이트(GitHub Pages 등)에 올린 클라이언트에서는 로비의 ‘대전 서버 주소’에 서버 주소를 넣으면 됩니다.
 
 | 명령 | 하는 일 |
 | --- | --- |
 | `pnpm dev` | 카드 DB 생성 후 서버와 클라이언트 개발 모드 |
 | `pnpm start` | 배포 모드: 빌드 후 서버 실행 |
-| `pnpm test` | 카드 데이터, 덱 검증, 카드 효과 62개 시나리오 테스트 |
+| `pnpm test` | 카드 데이터, 덱 검증, 규칙·무효·카드 효과 시나리오 테스트 |
+| `pnpm test:fuzz` | 무작위 대전 100판으로 스크립트 오류·멈춤 찾기 |
 | `pnpm test:e2e` | 서버를 띄운 상태에서 두 봇이 룸→가위바위보→듀얼→재접속→항복까지 진행 |
 | `pnpm typecheck` | 타입 검사 |
 

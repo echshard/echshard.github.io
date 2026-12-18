@@ -1,8 +1,8 @@
 import type { Banlist, Card, Deck, DeckIssue, DeckValidation, DeckZone } from './types';
 
 export const DECK_RULES = {
-  mainMin: 40,
-  mainMax: 60,
+  mainMin: 20,
+  mainMax: 40,
   extraMax: 15,
   maxCopies: 3,
 } as const;

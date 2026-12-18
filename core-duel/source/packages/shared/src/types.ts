@@ -46,7 +46,7 @@ export interface Card {
   atk: number | null;
   def: number | null;
   pendulumScale: number | null;
-  /** 숫자 패드 방향: 7 8 9 / 4 6 / 1 2 3 */
+  /** 링크 마커 방향: 1 2 3 / 4 6 / 7 8 9 (1이 왼쪽 위) */
   linkMarkers: number[] | null;
   /** 원문의 소재 줄 그대로 */
   materials: string | null;

@@ -15,9 +15,9 @@ function Stars({ card }: { card: Card }) {
   );
 }
 
-/** 링크 마커: 숫자 패드 방향 */
+/** 링크 마커: 1 2 3 / 4 · 6 / 7 8 9 */
 export function LinkMarkers({ markers, size = 'md' }: { markers: number[]; size?: 'sm' | 'md' }) {
-  const cells = [7, 8, 9, 4, 5, 6, 1, 2, 3];
+  const cells = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   return (
     <span className={`link-markers ${size}`} aria-label={`링크 마커 ${markers.join(', ')}`}>
       {cells.map((c) => (

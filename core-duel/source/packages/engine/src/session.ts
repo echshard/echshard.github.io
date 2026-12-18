@@ -122,6 +122,7 @@ const Q =
   0x200000 /*LSCALE*/ |
   0x400000 /*RSCALE*/ |
   0x800000 /*LINK*/ |
+  0x80000 /*STATUS*/ |
   0x4 /*ALIAS*/;
 
 const HINT_SELECTMSG = 3;
@@ -659,11 +660,13 @@ export class DuelSession {
       case OcgMessageType.NEW_TURN:
         this.turn++;
         this.turnTeam = m.player;
+        this.pushEvent(null, { t: 'turn', turn: this.turn, seat: this.seatOf(m.player) });
         this.perSeat((v) => `── ${this.turn}턴: ${this.who(m.player, v) === '나' ? '나의 턴' : '상대의 턴'} ──`, 'turn');
         return;
       case OcgMessageType.NEW_PHASE:
         this.phase = m.phase;
         this.pushLog(null, { text: PHASE_NAME[m.phase] ?? '페이즈', kind: 'phase' });
+        this.pushEvent(null, { t: 'phase', phase: m.phase });
         return;
       case OcgMessageType.DRAW:
         this.perSeat((v) => {
@@ -673,12 +676,15 @@ export class DuelSession {
         }, 'move');
         return;
       case OcgMessageType.SUMMONING:
+        this.pushEvent(null, { t: 'summon', code: m.code, seat: this.seatOf(m.controller), how: 'normal' });
         this.perSeat((v) => `${this.who(m.controller, v)}: 「${this.name(m.code)}」 일반 소환`, 'summon');
         return;
       case OcgMessageType.SPSUMMONING:
+        this.pushEvent(null, { t: 'summon', code: m.code, seat: this.seatOf(m.controller), how: 'special' });
         this.perSeat((v) => `${this.who(m.controller, v)}: 「${this.name(m.code)}」 특수 소환`, 'summon');
         return;
       case OcgMessageType.FLIPSUMMONING:
+        this.pushEvent(null, { t: 'summon', code: m.code, seat: this.seatOf(m.controller), how: 'flip' });
         this.perSeat((v) => `${this.who(m.controller, v)}: 「${this.name(m.code)}」 반전 소환`, 'summon');
         return;
       case OcgMessageType.SET:
@@ -692,13 +698,21 @@ export class DuelSession {
         const ref = this.ref(m);
         const desc = this.descText(m.description);
         this.perSeat((v) => `${this.who(m.controller, v)}: 「${this.name(m.code)}」 발동${desc && desc !== '효과' ? ` (${desc})` : ''} [체인 ${m.chain_size}]`, 'activate');
-        this.pushEvent(null, { t: 'activate', ref, code: m.code });
+        this.pushEvent(null, { t: 'activate', ref, code: m.code, seat: this.seatOf(m.controller), n: m.chain_size, desc: desc && desc !== '효과' ? desc : '' });
         return;
       }
+      case OcgMessageType.CHAIN_SOLVING:
+        this.pushEvent(null, { t: 'solving', n: m.chain_size });
+        return;
+      case OcgMessageType.CHAIN_END:
+        this.pushEvent(null, { t: 'chainEnd' });
+        return;
       case OcgMessageType.CHAIN_NEGATED:
+        this.pushEvent(null, { t: 'negated', n: m.chain_size });
         this.pushLog(null, { text: `체인 ${m.chain_size}의 발동이 무효가 되었습니다`, kind: 'activate' });
         return;
       case OcgMessageType.CHAIN_DISABLED:
+        this.pushEvent(null, { t: 'negated', n: m.chain_size });
         this.pushLog(null, { text: `체인 ${m.chain_size}의 효과가 무효가 되었습니다`, kind: 'activate' });
         return;
       case OcgMessageType.MOVE: {
@@ -770,8 +784,17 @@ export class DuelSession {
       }
       case OcgMessageType.WIN: {
         const winner = this.seatOf(m.player);
-        const reason: EndReason = m.reason === 1 ? 'deckout' : m.reason === 0 ? 'lp' : 'effect';
-        const text = m.reason === 1 ? `${this.seatLabel((1 - winner) as Seat)}의 덱이 없어 ${this.seatLabel(winner)}이(가) 이겼습니다.` : `${this.seatLabel(winner)}이(가) 이겼습니다.`;
+        // ocgcore 승리 사유: 1 LP 0, 2 드로우 불가(덱 아웃), 0x10 이상 카드 효과
+        const reason: EndReason = m.reason === 2 ? 'deckout' : m.reason === 1 ? 'lp' : 'effect';
+        const loser = this.seatLabel((1 - winner) as Seat);
+        const text =
+          m.player >= 2
+            ? '무승부입니다.'
+            : m.reason === 2
+              ? `${loser}의 덱이 없어 드로우하지 못했습니다. ${this.seatLabel(winner)} 승리.`
+              : m.reason === 1
+                ? `${loser}의 LP가 0이 되었습니다. ${this.seatLabel(winner)} 승리.`
+                : `카드 효과로 ${this.seatLabel(winner)}이(가) 이겼습니다.`;
         this.finish(m.player >= 2 ? null : winner, reason, text);
         return;
       }
@@ -800,6 +823,7 @@ export class DuelSession {
       rightScale?: number;
       link?: { rating: number };
       type?: number;
+      status?: number;
     };
     const pos = q.position ?? 0;
     const owner = this.seatOf(team);
@@ -809,10 +833,10 @@ export class DuelSession {
     else if (loc & LOC.HAND) visible = !!q.isPublic;
     else if (loc & LOC.GRAVE) visible = true;
     else visible = faceup;
-    if (!visible) return { code: 0, pos };
+    if (!visible) return { code: 0, pos: loc & LOC.MZONE ? pos : POS.FACEDOWN_ATTACK };
     const card = this.cardsById.get(q.code);
-    // 필드 밖 카드는 표시 방향이 의미 없다: 앞면이면 세로, 뒷면 제외·엑스트라 덱의 뒷면만 뒷면 표시
-    const shownPos = loc & (LOC.MZONE | LOC.SZONE) ? pos : !faceup && loc & (LOC.REMOVED | LOC.EXTRA) ? POS.FACEDOWN_ATTACK : POS.FACEUP_ATTACK;
+    // 몬스터 존 밖(마법·함정 존, 펜듈럼 존 포함)은 항상 세로로 표시한다
+    const shownPos = loc & LOC.MZONE ? pos : !faceup && loc & (LOC.SZONE | LOC.REMOVED | LOC.EXTRA) ? POS.FACEDOWN_ATTACK : POS.FACEUP_ATTACK;
     const v: CardView = { code: q.code, pos: shownPos };
     const isMonster = card ? card.types.includes('monster') : !!((q.type ?? 0) & 1);
     const onField = !!(loc & (LOC.MZONE));
@@ -832,6 +856,8 @@ export class DuelSession {
     if (q.overlayCards?.length) v.overlays = q.overlayCards;
     if (q.equipCard) v.equipTo = { c: this.seatOf(q.equipCard.controller), l: q.equipCard.location, s: q.equipCard.sequence };
     if (q.alias && q.alias !== q.code) v.originalCode = q.alias;
+    // STATUS_DISABLED(0x1): 효과가 무효인 상태
+    if (loc & (LOC.MZONE | LOC.SZONE) && (q.status ?? 0) & 0x1) v.disabled = true;
     return v;
   }
 

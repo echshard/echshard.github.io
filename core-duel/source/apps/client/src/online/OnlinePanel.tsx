@@ -22,8 +22,10 @@ export function OnlinePanel({ deck, decks, canPlay }: { deck: Deck | null; decks
   const [busy, setBusy] = useState(false);
   const [authErr, setAuthErr] = useState<string | null>(null);
   const [code, setCode] = useState('');
-  const [editUrl, setEditUrl] = useState(!o.serverUrl);
+  const [editing, setEditUrl] = useState(false);
+  const editUrl = editing || !o.serverUrl;
   const [urlDraft, setUrlDraft] = useState(o.serverUrl);
+  useEffect(() => setUrlDraft(o.serverUrl), [o.serverUrl]);
   const now = useNow(o.queueSince !== null);
 
   const serverBox = (

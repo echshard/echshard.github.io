@@ -22,7 +22,8 @@ const T = {
 } as const;
 
 /** 숫자 패드 방향 → ocgcore 링크 마커 비트 */
-const MARKER: Record<number, number> = { 1: 0x1, 2: 0x2, 3: 0x4, 4: 0x8, 6: 0x20, 7: 0x40, 8: 0x80, 9: 0x100 };
+/** 링크 마커 번호: 1 2 3 / 4 · 6 / 7 8 9 (위가 1행) */
+const MARKER: Record<number, number> = { 1: 0x40, 2: 0x80, 3: 0x100, 4: 0x8, 6: 0x20, 7: 0x1, 8: 0x2, 9: 0x4 };
 
 export interface EngineCardData {
   code: number;

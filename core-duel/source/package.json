@@ -12,7 +12,8 @@
     "start": "pnpm build && pnpm --filter @core-duel/server start",
     "test": "pnpm cards:build && vitest run",
     "test:e2e": "node --no-warnings --import tsx apps/server/test/e2e.ts",
-    "typecheck": "tsc -p apps/client --noEmit && tsc -p apps/server && tsc -p packages/engine"
+    "typecheck": "tsc -p apps/client --noEmit && tsc -p apps/server && tsc -p packages/engine",
+    "test:fuzz": "node --no-warnings --import tsx packages/engine/test/fuzz.ts 100"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -233,6 +233,18 @@ export function OnlineProvider({ children }: { children: ReactNode }) {
     sock.onopen = () => duelRef.current?.patch({ status: null });
   }, [onMsg]);
 
+  // 사이트에 기본 서버 주소가 정해져 있으면 (server.json) 따로 넣지 않아도 쓴다
+  useEffect(() => {
+    if (saved.serverUrl) return;
+    fetch(`${import.meta.env.BASE_URL}server.json`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { url?: string } | null) => {
+        const url = typeof j?.url === 'string' ? j.url.trim() : '';
+        if (url) setS((x) => (x.serverUrl ? x : { ...x, serverUrl: url }));
+      })
+      .catch(() => {});
+  }, [saved]);
+
   // 저장된 로그인으로 자동 접속
   useEffect(() => {
     if (saved.token && saved.serverUrl) {

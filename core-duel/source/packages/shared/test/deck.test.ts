@@ -39,9 +39,10 @@ describe('덱 검증', () => {
     expect(v.ok).toBe(true);
   });
 
-  it('메인 39장, 61장은 위반', () => {
-    expect(validateDeck({ main: mainOf(39), extra: [] }, byId).issues.map((i) => i.code)).toContain('main-too-few');
-    expect(validateDeck({ main: mainOf(61), extra: [] }, byId).issues.map((i) => i.code)).toContain('main-too-many');
+  it('메인 19장, 41장은 위반, 20장은 통과', () => {
+    expect(validateDeck({ main: mainOf(19), extra: [] }, byId).issues.map((i) => i.code)).toContain('main-too-few');
+    expect(validateDeck({ main: mainOf(41), extra: [] }, byId).issues.map((i) => i.code)).toContain('main-too-many');
+    expect(validateDeck({ main: mainOf(20), extra: [] }, byId).issues.map((i) => i.code)).not.toContain('main-too-few');
   });
 
   it('엑스트라 16장은 위반', () => {
