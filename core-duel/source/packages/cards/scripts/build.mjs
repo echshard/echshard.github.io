@@ -1,6 +1,6 @@
 // 원문(source/orika.txt)에서 카드명과 텍스트를 그대로 잘라 data/cards.json을 만든다.
 // 사용: node packages/cards/scripts/build.mjs
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manifest, ARCHETYPES, THEMES } from './manifest.mjs';
@@ -23,6 +23,13 @@ const cleanName = (s) => s.replace(/^\d+\.\s*/, '').replace(/\s*\[[^\]]*\]\s*$/,
 const TREATED_NOTE = {
   DH: `이 카드는 "${ARCHETYPES.DH.label}" 카드로도 취급한다.`,
   HGB: `이 카드는 "${ARCHETYPES.HGB.label}" 카드로도 취급한다.`,
+};
+
+// 카드 그림: apps/client/public/cards/<카드 번호>.webp|jpg|png 가 있으면 자동으로 쓴다 (정사각형 권장)
+const imageDir = join(root, '../../apps/client/public/cards');
+const findImage = (id) => {
+  for (const ext of ['webp', 'jpg', 'jpeg', 'png']) if (existsSync(join(imageDir, `${id}.${ext}`))) return `cards/${id}.${ext}`;
+  return null;
 };
 
 const errors = [];
@@ -60,7 +67,7 @@ const cards = manifest.map((m) => {
     texts,
     effectLabels: labels[m.id] ?? [],
     script: `lua/c${m.id}.lua`,
-    imagePath: null,
+    imagePath: findImage(m.id),
   };
   return card;
 });

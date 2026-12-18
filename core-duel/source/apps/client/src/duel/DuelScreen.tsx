@@ -485,14 +485,24 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
   };
 
   // 엑스트라 몬스터 존: 왼쪽 칸 = 나의 5번 / 상대의 6번
+  // 엑스트라 몬스터 존: 메인 몬스터 존 2번·4번 칸과 같은 세로줄. 왼쪽 칸 = 나의 5번 / 상대의 6번
+  const exCell = (mine: number) => {
+    const theirs = mine === 5 ? 6 : 5;
+    const ov = P[opp].mzone[theirs];
+    if (ov) return zoneCell(opp, LOC.MZONE, theirs, ov, 'mz ex');
+    return zoneCell(me, LOC.MZONE, mine, P[me].mzone[mine], 'mz ex');
+  };
   const emz = (
-    <div className="row emz">
-      {[5, 6].map((mine) => {
-        const theirs = mine === 5 ? 6 : 5;
-        const ov = P[opp].mzone[theirs];
-        if (ov) return zoneCell(opp, LOC.MZONE, theirs, ov, 'mz ex');
-        return zoneCell(me, LOC.MZONE, mine, P[me].mzone[mine], 'mz ex');
-      })}
+    <div className="side emz-line">
+      <span className="emz-gap" />
+      <div className="row">
+        <span className="emz-gap" />
+        {exCell(5)}
+        <span className="emz-gap" />
+        {exCell(6)}
+        <span className="emz-gap" />
+      </div>
+      <span className="emz-gap" />
     </div>
   );
 

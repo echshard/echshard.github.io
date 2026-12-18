@@ -493,3 +493,10 @@
 .zone.selectable { background: rgba(242, 193, 78, 0.14); box-shadow: inset 0 0 0 2px var(--gold), 0 0 18px rgba(242, 193, 78, 0.55); animation: zonePulse 1.1s ease-in-out infinite; }
 .zone.selectable:hover { background: rgba(242, 193, 78, 0.32); }
 @keyframes zonePulse { 50% { background: rgba(242, 193, 78, 0.04); box-shadow: inset 0 0 0 2px rgba(242, 193, 78, 0.6), 0 0 6px rgba(242, 193, 78, 0.2); } }
+
+/* 엑스트라 몬스터 존 줄: 메인 몬스터 존 2번·4번 칸 위치 */
+.emz-gap { width: var(--cell); height: var(--cell); }
+
+/* 카드 그림 칸: 정사각형 (상세 패널과 같은 1:1) */
+.pc-art { top: 21%; height: auto; aspect-ratio: 1 / 1; }
+.pc-stat { height: 14%; }
