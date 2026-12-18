@@ -59,7 +59,9 @@ function s.exfilter(c,e,tp)
 end
 function s.ptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	if chk==0 then return c:IsDestructable() end
+	--특수 소환할 카드와 놓을 자리가 있어야 발동할 수 있다 (파괴된 이 카드는 엑스트라 덱 앞면으로 가서 대상이 될 수 있다)
+	if chk==0 then return c:IsDestructable() and (Duel.IsExistingMatchingCard(s.exfilter,tp,LOCATION_EXTRA+LOCATION_PZONE,0,1,c,e,tp)
+		or (Duel.GetLocationCountFromEx(tp,tp,nil,c)>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false))) end
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,c,1,0,0)
 	Duel.SetPossibleOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA+LOCATION_PZONE)
 	local e1=Effect.CreateEffect(c)

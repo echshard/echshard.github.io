@@ -83,3 +83,14 @@ describe('코스트 하우스 룰: 보호받는 카드도 코스트로 골라 �
     expect(d.names(0, 'mzone')).toContain('확격보 끼야');
   });
 });
+
+describe('빈 존이 없으면 특수 소환 효과를 쓸 수 없다', () => {
+  it('메인 몬스터 존 5칸이 차면 스카이블루 · 확격보 ①, 레밍턴 ①을 쓸 수 없다', async () => {
+    const full = ['바이오 코어 H', '바이오 코어 H', '바이오 코어 H', '바이오 코어 H', '스카이블루 · 확격보'];
+    const d = await duel({ mzone: full, hand: ['레밍턴 · DH'], grave: ['확격보 라우트'] });
+    d.passChains();
+    expect(d.canIdle('activate', '스카이블루 · 확격보', '①')).toBe(false);
+    // 레밍턴 ①은 필드의 몬스터를 파괴하면 자리가 생기므로 가능
+    expect(d.canIdle('activate', '레밍턴 · DH')).toBe(true);
+  });
+});

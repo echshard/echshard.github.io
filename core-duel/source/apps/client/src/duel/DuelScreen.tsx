@@ -57,15 +57,20 @@ const cardOf = (code: number): Card | undefined => (code ? CARDS_BY_ID.get(code)
 const nameOf = (code: number) => cardOf(code)?.name ?? (code ? `카드 ${code}` : '뒷면 카드');
 
 type MenuAction = { label: string; answer: Answer };
+type ChainLink = { code: number; seat: Seat; desc: string; ref: CardRef };
 type Fx =
-  | { k: 'activate'; code: number; seat: Seat; n: number; desc: string }
-  | { k: 'summon'; code: number; seat: Seat; how: string }
+  /** 체인 2 이상이 쌓일 때: 지금까지의 체인을 가운데에 나란히 */
+  | { k: 'chain'; links: ChainLink[] }
+  /** 체인 처리: n번 링크가 처리되는 중 */
+  | { k: 'resolve'; links: ChainLink[]; n: number; negated?: boolean }
+  /** 엑스트라 덱에서 소환 */
+  | { k: 'xsummon'; code: number; seat: Seat }
   | { k: 'turn'; turn: number; mine: boolean }
-  | { k: 'negated'; n: number }
-  | { k: 'solving'; n: number; code: number | null };
+  | { k: 'negated'; n: number };
 
 const SPEED: Record<AnimSpeed, number> = { normal: 1, fast: 0.45, off: 0 };
-const FX_MS: Record<Fx['k'], number> = { activate: 1500, summon: 950, turn: 1200, negated: 950, solving: 650 };
+const FX_MS: Record<Fx['k'], number> = { chain: 1300, resolve: 750, xsummon: 1500, turn: 1200, negated: 900 };
+const isExtraType = (c?: Card) => !!c && c.types.some((t) => t === 'fusion' || t === 'synchro' || t === 'xyz' || t === 'link');
 
 /* ───────────── 카드 한 장 ───────────── */
 function Piece({
@@ -77,6 +82,7 @@ function Piece({
   chainNo,
   size = 'md',
   dataRef,
+  flash,
 }: {
   view: CardView | null;
   onClick?: () => void;
@@ -86,6 +92,7 @@ function Piece({
   chainNo?: number;
   size?: 'sm' | 'md' | 'lg' | 'hand';
   dataRef?: string;
+  flash?: boolean;
 }) {
   if (!view) return null;
   const card = cardOf(view.code);
@@ -114,6 +121,7 @@ function Piece({
         selected ? 'sel' : '',
         view.disabled ? 'negated' : '',
         onClick ? '' : 'static',
+        flash ? 'flash' : '',
       ].join(' ')}
       onClick={onClick}
       onMouseEnter={onHover}
@@ -158,14 +166,19 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
   const s = useSyncExternalStore(ctl.subscribe, ctl.get);
   const st = s.st;
   const [detail, setDetail] = useState<number | null>(null);
-  const [menu, setMenu] = useState<{ key: string; actions: MenuAction[]; title: string } | null>(null);
-  const [pile, setPile] = useState<{ seat: Seat; which: 'grave' | 'banished' | 'extra' } | null>(null);
+  /** 아래 행동 창: 고른 카드의 행동, 또는 엑스트라 덱에서 소환할 수 있는 몬스터 목록 */
+  const [dock, setDock] = useState<{ key: string; actions: MenuAction[]; code: number } | { tray: 'extra'; seat: Seat } | null>(null);
+  /** 오른쪽 세로 창: 묘지 / 제외 / 엑스트라 덱 */
+  const [panel, setPanel] = useState<{ seat: Seat; which: 'grave' | 'banished' | 'extra' } | null>(null);
+  const [flashKeys, setFlashKeys] = useState<string[]>([]);
+  const chainLinks = useRef<ChainLink[]>([]);
   const [picks, setPicks] = useState<number[]>([]);
   const [zonePicks, setZonePicks] = useState<CardRef[]>([]);
   const [reveal, setReveal] = useState<Extract<DuelEvent, { t: 'reveal' }> | null>(null);
   const [fx, setFx] = useState<Fx | null>(null);
   const [floats, setFloats] = useState<{ id: number; seat: Seat; text: string; kind: 'dmg' | 'heal' }[]>([]);
-  const [arrow, setArrow] = useState<{ x1: number; y1: number; x2: number; y2: number; id: number } | null>(null);
+  /** 공격 모션: 공격하는 카드가 직접 날아가 부딪힌다 */
+  const [lunge, setLunge] = useState<{ id: number; key: string; code: number; x1: number; y1: number; x2: number; y2: number; w: number; def: boolean } | null>(null);
   const [phaseOpen, setPhaseOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -180,7 +193,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
   useEffect(() => {
     setPicks([]);
     setZonePicks([]);
-    setMenu(null);
+    setDock(null);
     setPhaseOpen(false);
   }, [prompt?.id]);
 
@@ -201,31 +214,46 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
   useLayoutEffect(() => {
     if (!st || seenSt.current === st) return;
     seenSt.current = st;
-    const chainCodes = new Map<number, number>();
+    const flash = (k: string) => {
+      setFlashKeys((f) => [...f, k]);
+      window.setTimeout(() => setFlashKeys((f) => f.filter((x) => x !== k)), 900);
+    };
     for (const ev of st.events) {
       if (ev.t === 'reveal') {
         setReveal(ev);
         const r = ev;
         window.setTimeout(() => setReveal((x) => (x === r ? null : x)), 4000);
-      }
-      else if (ev.t === 'damage' || ev.t === 'recover') {
+      } else if (ev.t === 'damage' || ev.t === 'recover') {
         const id = Math.random();
         setFloats((f) => [...f, { id, seat: ev.seat, text: `${ev.t === 'damage' ? '−' : '+'}${ev.amount}`, kind: ev.t === 'damage' ? 'dmg' : 'heal' }]);
         window.setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1600);
-      } else if (ev.t === 'attack') showArrow(ev.from, ev.to);
-      if (!speed) continue;
+      } else if (ev.t === 'attack') {
+        const atk = st.view.players[ev.from.c].mzone[ev.from.s];
+        showLunge(ev.from, ev.to, atk?.code ?? 0, !!atk && isDefense(atk.pos));
+      }
       if (ev.t === 'activate') {
-        chainCodes.set(ev.n, ev.code);
-        queue.current.push({ k: 'activate', code: ev.code, seat: ev.seat, n: ev.n, desc: ev.desc });
-      } else if (ev.t === 'summon' && ev.how !== 'flip') queue.current.push({ k: 'summon', code: ev.code, seat: ev.seat, how: ev.how === 'normal' ? '일반 소환' : '특수 소환' });
+        // 발동한 카드는 언제나 필드에서 반짝인다. 체인 2부터는 체인이 쌓이는 연출
+        chainLinks.current = [...chainLinks.current.slice(0, ev.n - 1), { code: ev.code, seat: ev.seat, desc: ev.desc, ref: ev.ref }];
+        flash(refKey(ev.ref));
+        if (speed && ev.n >= 2) queue.current.push({ k: 'chain', links: chainLinks.current.slice() });
+      } else if (ev.t === 'negated') {
+        const links = chainLinks.current;
+        if (speed && links.length >= 2) queue.current.push({ k: 'resolve', links: links.slice(0, ev.n), n: ev.n, negated: true });
+        else if (speed) queue.current.push({ k: 'negated', n: ev.n });
+      } else if (ev.t === 'solving') {
+        const links = chainLinks.current;
+        const l = links[ev.n - 1];
+        if (l) flash(refKey(l.ref));
+        if (speed && links.length >= 2) queue.current.push({ k: 'resolve', links: links.slice(0, ev.n), n: ev.n });
+      } else if (ev.t === 'chainEnd') chainLinks.current = [];
+      if (!speed) continue;
+      if (ev.t === 'summon' && ev.how === 'special' && isExtraType(cardOf(ev.code))) queue.current.push({ k: 'xsummon', code: ev.code, seat: ev.seat });
       else if (ev.t === 'turn') {
         // 새 턴이 오면 밀린 연출은 버린다
         queue.current = [{ k: 'turn', turn: ev.turn, mine: ev.seat === me }];
       }
-      else if (ev.t === 'negated') queue.current.push({ k: 'negated', n: ev.n });
-      else if (ev.t === 'solving' && (chainCodes.size > 1 || ev.n > 1)) queue.current.push({ k: 'solving', n: ev.n, code: chainCodes.get(ev.n) ?? null });
     }
-    if (queue.current.length > 6) queue.current = queue.current.slice(-6);
+    if (queue.current.length > 12) queue.current = queue.current.slice(-12);
     if (!playing.current && queue.current.length) playNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [st]);
@@ -241,8 +269,8 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMenu(null);
-        setPile(null);
+        setDock(null);
+        setPanel(null);
         setPhaseOpen(false);
         setReveal(null);
       }
@@ -251,23 +279,36 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  function showArrow(from: CardRef, to: CardRef | null) {
+  function showLunge(from: CardRef, to: CardRef | null, code: number, def: boolean) {
     window.requestAnimationFrame(() => {
       const arena = arenaRef.current;
       if (!arena) return;
       const box = arena.getBoundingClientRect();
-      const a = arena.querySelector(`[data-ref="${refKey(from)}"]`)?.getBoundingClientRect();
-      const b = to ? arena.querySelector(`[data-ref="${refKey(to)}"]`)?.getBoundingClientRect() : arena.querySelector(`[data-lp="${1 - from.c}"]`)?.getBoundingClientRect();
+      const fromKey = refKey(from);
+      const a = arena.querySelector(`[data-ref="${fromKey}"]`)?.getBoundingClientRect();
+      // 직접 공격은 상대 필드 가운데(상대 메인 몬스터 존 가운데 칸)를 향한다
+      const target = to ?? { c: (1 - from.c) as Seat, l: LOC.MZONE, s: 2 };
+      const b = arena.querySelector(`[data-ref="${refKey(target)}"]`)?.getBoundingClientRect();
       if (!a || !b) return;
       const id = Math.random();
-      setArrow({ id, x1: a.left + a.width / 2 - box.left, y1: a.top + a.height / 2 - box.top, x2: b.left + b.width / 2 - box.left, y2: b.top + b.height / 2 - box.top });
-      window.setTimeout(() => setArrow((x) => (x?.id === id ? null : x)), 1100);
+      setLunge({
+        id,
+        key: fromKey,
+        code,
+        def,
+        w: def ? a.height : a.width,
+        x1: a.left + a.width / 2 - box.left,
+        y1: a.top + a.height / 2 - box.top,
+        x2: b.left + b.width / 2 - box.left,
+        y2: b.top + b.height / 2 - box.top,
+      });
+      window.setTimeout(() => setLunge((x) => (x?.id === id ? null : x)), 900);
     });
   }
 
   const send = (a: Answer) => {
     if (!prompt) return;
-    setMenu(null);
+    setDock(null);
     setPhaseOpen(false);
     ctl.respond(a, prompt.id);
   };
@@ -335,9 +376,8 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
       return;
     }
     const acts = actionsByKey.get(k);
-    if (!acts?.length) return setMenu(null);
-    if (acts.length === 1 && prompt?.kind === 'chain') return send(acts[0].answer);
-    setMenu({ key: k, actions: acts, title: nameOf(code) });
+    if (!acts?.length) return setDock(null);
+    setDock({ key: k, actions: acts, code });
   };
 
   const glowFor = (k: string): 'act' | 'chain' | 'pick' | null => {
@@ -353,7 +393,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
     const pi = pickIndexByKey.get(k);
     const selected = pi !== undefined && (prompt?.kind === 'unselect' ? pi >= (prompt.select.length ?? 0) : picks.includes(pi));
     return (
-      <div key={k} className={`zone ${cls}${selectable ? ' selectable' : ''}${zonePicked(ref) ? ' picked' : ''}`} onClick={selectable ? () => clickZone(ref) : undefined} data-ref={view ? undefined : k}>
+      <div key={k} className={`zone ${cls}${selectable ? ' selectable' : ''}${zonePicked(ref) ? ' picked' : ''}${lunge?.key === k ? ' attacking' : ''}`} onClick={selectable ? () => clickZone(ref) : undefined} data-ref={view ? undefined : k}>
         {view && (
           <Piece
             view={view}
@@ -361,11 +401,11 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
             glow={glowFor(k)}
             selected={selected}
             chainNo={chainNoByKey.get(k)}
+            flash={flashKeys.includes(k)}
             onHover={() => view.code && setDetail(view.code)}
             onClick={() => clickCard(ref, view.code)}
           />
         )}
-        {menu?.key === k && <ActionMenu menu={menu} onPick={send} onClose={() => setMenu(null)} flip={seat !== me} />}
       </div>
     );
   };
@@ -374,7 +414,10 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
     const l = which === 'grave' ? LOC.GRAVE : which === 'banished' ? LOC.REMOVED : LOC.EXTRA;
     const has = [...actionsByKey.keys()].some((k) => k.startsWith(`${seat}:${l}:`));
     return (
-      <button type="button" className={`pile pile-${which}${has ? ` glow-${prompt?.kind === 'chain' ? 'chain' : 'act'}` : ''}`} onClick={() => setPile({ seat, which })} onMouseEnter={() => top?.code && setDetail(top.code)}>
+      <button key={which} type="button" className={`pile pile-${which}${has ? ` glow-${prompt?.kind === 'chain' || which === 'extra' ? 'chain' : 'act'}` : ''}${panel?.seat === seat && panel.which === which ? ' open' : ''}`} onClick={() => {
+          setPanel({ seat, which });
+          if (which === 'extra' && has) setDock({ tray: 'extra', seat });
+        }} onMouseEnter={() => top?.code && setDetail(top.code)}>
         {top && top.code ? <Piece view={{ ...top, pos: POS.FACEUP_ATTACK }} size="sm" /> : <span className="pile-empty" />}
         <span className="pile-label">
           {label} <b>{count}</b>
@@ -397,22 +440,22 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
         {order.map((i) => zoneCell(seat, LOC.SZONE, i, p.szone[i], i === 0 || i === 4 ? 'sz pz' : 'sz'))}
       </div>
     );
-    const left = (
-      <div className="side-col">
-        {zoneCell(seat, LOC.SZONE, 5, p.szone[5], 'fz')}
-        {pileBtn(seat, 'extra', '엑스트라', p.extraCount, p.extra.find((c) => c.code && !isFaceDown(c.pos)))}
+    const fz = zoneCell(seat, LOC.SZONE, 5, p.szone[5], 'fz');
+    const ex = pileBtn(seat, 'extra', '엑스트라', p.extraCount, p.extra.find((c) => c.code && !isFaceDown(c.pos)));
+    const left = <div className="side-col">{top ? [ex, fz] : [fz, ex]}</div>;
+    const ban = pileBtn(seat, 'banished', '제외', p.banished.length, p.banished.at(-1));
+    const gy = pileBtn(seat, 'grave', '묘지', p.grave.length, p.grave.at(-1));
+    const deck = (
+      <div className="pile pile-deck" aria-label={`덱 ${p.deck}장`} key="deck">
+        {p.deck > 0 ? <span className="deck-stack" /> : <span className="pile-empty" />}
+        <span className="pile-label">
+          덱 <b>{p.deck}</b>
+        </span>
       </div>
     );
     const right = (
       <div className="side-col">
-        {pileBtn(seat, 'grave', '묘지', p.grave.length, p.grave.at(-1))}
-        {pileBtn(seat, 'banished', '제외', p.banished.length, p.banished.at(-1))}
-        <div className="pile pile-deck" aria-label={`덱 ${p.deck}장`}>
-          {p.deck > 0 ? <span className="deck-stack" /> : <span className="pile-empty" />}
-          <span className="pile-label">
-            덱 <b>{p.deck}</b>
-          </span>
-        </div>
+        {top ? [deck, gy, ban] : [ban, gy, deck]}
       </div>
     );
     return (
@@ -520,8 +563,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
             const mid = (P[me].hand.length - 1) / 2;
             return (
               <div key={i} className="hand-slot" style={{ ['--i' as string]: i - mid }}>
-                <Piece view={c} size="hand" dataRef={k} glow={glowFor(k)} onHover={() => c.code && setDetail(c.code)} onClick={() => clickCard(ref, c.code)} />
-                {menu?.key === k && <ActionMenu menu={menu} onPick={send} onClose={() => setMenu(null)} />}
+                <Piece view={c} size="hand" dataRef={k} glow={glowFor(k)} selected={dock !== null && 'key' in dock && dock.key === k} flash={flashKeys.includes(k)} onHover={() => c.code && setDetail(c.code)} onClick={() => clickCard(ref, c.code)} />
               </div>
             );
           })}
@@ -587,20 +629,27 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
           </ol>
         )}
 
-        {arrow && (
-          <svg className="atk-arrow" aria-hidden="true">
-            <defs>
-              <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" />
-              </marker>
-            </defs>
-            <line key={arrow.id} x1={arrow.x1} y1={arrow.y1} x2={arrow.x2} y2={arrow.y2} markerEnd="url(#ah)" />
-          </svg>
+        {lunge && (
+          <div
+            key={lunge.id}
+            className="lunge"
+            aria-hidden="true"
+            style={{
+              left: lunge.x1,
+              top: lunge.y1,
+              ['--dx' as string]: `${(lunge.x2 - lunge.x1) * 0.82}px`,
+              ['--dy' as string]: `${(lunge.y2 - lunge.y1) * 0.82}px`,
+              ['--lw' as string]: `${lunge.w}px`,
+            }}
+          >
+            <Piece view={{ code: lunge.code, pos: POS.FACEUP_ATTACK }} size="md" />
+            <span className="impact" style={{ left: `calc(var(--dx) / 0.82)`, top: `calc(var(--dy) / 0.82)` }} />
+          </div>
         )}
 
         <FxLayer fx={fx} me={me} speed={speed} />
 
-        <PromptBar
+        {!(dock && !fieldPick) && <PromptBar
           prompt={prompt}
           fieldPick={!!fieldPick}
           picks={picks}
@@ -610,7 +659,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
           send={send}
           onInspect={setDetail}
           zonePicks={zonePicks.length}
-        />
+        />}
 
         {reveal && (
           <div className="reveal-toast" role="status">
@@ -632,21 +681,39 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
         )}
       </div>
 
-      {prompt && !fieldPick && !(fx && (fx.k === 'activate' || fx.k === 'negated')) && <PromptDialog prompt={prompt} picks={picks} setPicks={setPicks} send={send} onInspect={setDetail} />}
+      {prompt && !fieldPick && !(fx && (fx.k === 'chain' || fx.k === 'resolve' || fx.k === 'negated' || fx.k === 'xsummon')) && <PromptDialog prompt={prompt} picks={picks} setPicks={setPicks} send={send} onInspect={setDetail} />}
 
-      {pile && (
-        <PileViewer
-          title={`${pile.seat === me ? '나의' : '상대의'} ${pile.which === 'grave' ? '묘지' : pile.which === 'banished' ? '제외' : '엑스트라 덱'}`}
-          cards={P[pile.seat][pile.which]}
-          loc={pile.which === 'grave' ? LOC.GRAVE : pile.which === 'banished' ? LOC.REMOVED : LOC.EXTRA}
-          seat={pile.seat}
+      {panel && (
+        <SidePanel
+          title={`${panel.seat === me ? '나의' : '상대의'} ${panel.which === 'grave' ? '묘지' : panel.which === 'banished' ? '제외' : '엑스트라 덱'}`}
+          cards={P[panel.seat][panel.which]}
+          loc={panel.which === 'grave' ? LOC.GRAVE : panel.which === 'banished' ? LOC.REMOVED : LOC.EXTRA}
+          seat={panel.seat}
           actionsByKey={actionsByKey}
-          onPick={(a) => {
-            setPile(null);
-            send(a);
+          selectedKey={dock && 'key' in dock ? dock.key : null}
+          gold={prompt?.kind === 'chain' || panel.which === 'extra'}
+          onPick={(key, code) => {
+            setDetail(code);
+            const acts = actionsByKey.get(key);
+            if (acts?.length) setDock({ key, actions: acts, code });
           }}
           onInspect={setDetail}
-          onClose={() => setPile(null)}
+          onClose={() => setPanel(null)}
+        />
+      )}
+
+      {dock && !fieldPick && (prompt?.kind === 'idle' || prompt?.kind === 'battle' || prompt?.kind === 'chain') && (
+        <BottomDock
+          dock={dock}
+          extraCards={'tray' in dock ? P[dock.seat].extra.map((c, i) => ({ c, key: refKey({ c: dock.seat, l: LOC.EXTRA, s: i }) })).filter((x) => actionsByKey.has(x.key)) : []}
+          onChoose={(key, code) => {
+            setDetail(code);
+            const acts = actionsByKey.get(key);
+            if (acts?.length) setDock({ key, actions: acts, code });
+          }}
+          onPick={send}
+          onInspect={setDetail}
+          onClose={() => setDock(null)}
         />
       )}
 
@@ -690,68 +757,112 @@ function FxLayer({ fx, me, speed }: { fx: Fx | null; me: Seat; speed: number }) 
   );
 }
 function FxBody({ fx, me }: { fx: Fx; me: Seat }) {
-  if (fx.k === 'activate') {
-    const card = cardOf(fx.code);
+  if (fx.k === 'chain' || fx.k === 'resolve') {
+    const newest = fx.k === 'chain' ? fx.links.length : fx.n;
     return (
-      <div className={`fx fx-activate ${fx.seat === me ? 'mine' : 'theirs'}`} key={`a${fx.n}${fx.code}`}>
-        <div className="fx-card">
-          <Piece view={{ code: fx.code, pos: POS.FACEUP_ATTACK }} size="lg" />
-          <span className="fx-chain">체인 {fx.n}</span>
+      <div className={`fx fx-chain-stack ${fx.k}`}>
+        <div className="cs-title">{fx.k === 'chain' ? `체인 ${fx.links.length}` : fx.negated ? `체인 ${fx.n} 무효` : `체인 ${fx.n} 처리`}</div>
+        <div className="cs-row">
+          {fx.links.map((l, i) => (
+            <div key={i} className={`cs-link ${l.seat === me ? 'mine' : 'theirs'}${i + 1 === newest ? ' now' : ''}`}>
+              <Piece view={{ code: l.code, pos: POS.FACEUP_ATTACK }} size="lg" />
+              <span className="cs-no">{i + 1}</span>
+              {fx.k === 'resolve' && i + 1 === newest && fx.negated && (
+                <span className="cs-neg" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+                  </svg>
+                </span>
+              )}
+            </div>
+          ))}
         </div>
-        <div className="fx-text">
-          <small>{fx.seat === me ? '나' : '상대'} · 발동</small>
-          <b>{card?.name ?? '카드'}</b>
-          {fx.desc && <span>{fx.desc}</span>}
-        </div>
+        {fx.links[newest - 1]?.desc && <div className="cs-desc">{fx.links[newest - 1].desc}</div>}
       </div>
     );
   }
-  if (fx.k === 'summon')
+  if (fx.k === 'xsummon')
     return (
-      <div className={`fx fx-summon ${fx.seat === me ? 'mine' : 'theirs'}`} key={`s${fx.code}${Math.random()}`}>
-        <small>{fx.how}</small>
+      <div className={`fx fx-xsummon ${fx.seat === me ? 'mine' : 'theirs'}`}>
+        <span className="xs-ring" aria-hidden="true" />
+        <Piece view={{ code: fx.code, pos: POS.FACEUP_ATTACK }} size="lg" />
         <b>{nameOf(fx.code)}</b>
       </div>
     );
   if (fx.k === 'turn')
     return (
-      <div className={`fx fx-turn ${fx.mine ? 'mine' : 'theirs'}`} key={`t${fx.turn}`}>
+      <div className={`fx fx-turn ${fx.mine ? 'mine' : 'theirs'}`}>
         <small>{fx.turn}턴</small>
         <b>{fx.mine ? '나의 턴' : '상대의 턴'}</b>
       </div>
     );
-  if (fx.k === 'negated')
-    return (
-      <div className="fx fx-negated" key={`n${fx.n}${Math.random()}`}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
-        </svg>
-        <small>체인 {fx.n} 무효</small>
-      </div>
-    );
   return (
-    <div className="fx fx-solving" key={`r${fx.n}`}>
-      <small>체인 처리</small>
-      <b>
-        {fx.n}
-        {fx.code ? ` · ${nameOf(fx.code)}` : ''}
-      </b>
+    <div className="fx fx-negated">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+      </svg>
+      <small>체인 {fx.n} 무효</small>
     </div>
   );
 }
 
-function ActionMenu({ menu, onPick, onClose, flip }: { menu: { title: string; actions: MenuAction[] }; onPick: (a: Answer) => void; onClose: () => void; flip?: boolean }) {
+/* ───────────── 아래 행동 창 ───────────── */
+function BottomDock({
+  dock,
+  extraCards,
+  onChoose,
+  onPick,
+  onInspect,
+  onClose,
+}: {
+  dock: { key: string; actions: MenuAction[]; code: number } | { tray: 'extra'; seat: Seat };
+  extraCards: { c: CardView; key: string }[];
+  onChoose: (key: string, code: number) => void;
+  onPick: (a: Answer) => void;
+  onInspect: (code: number) => void;
+  onClose: () => void;
+}) {
+  if ('tray' in dock)
+    return (
+      <div className="dock" role="dialog" aria-label="엑스트라 덱에서 소환">
+        <div className="dock-head">
+          <b>소환할 수 있는 몬스터</b>
+          <button type="button" className="dock-x" onClick={onClose}>
+            닫기
+          </button>
+        </div>
+        <div className="dock-tray">
+          {extraCards.map(({ c, key }) => (
+            <button key={key} type="button" className="tray-card" onClick={() => onChoose(key, c.code)} onMouseEnter={() => onInspect(c.code)}>
+              <Piece view={{ ...c, pos: POS.FACEUP_ATTACK }} size="md" glow="chain" />
+              <span>{nameOf(c.code)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
   return (
-    <div className={`action-menu${flip ? ' flip' : ''}`} role="menu" onClick={(e) => e.stopPropagation()}>
-      {menu.actions.map((a, i) => (
-        <button key={i} type="button" role="menuitem" onClick={() => onPick(a.answer)} autoFocus={i === 0}>
-          {a.label}
+    <div className="dock" role="dialog" aria-label={`${nameOf(dock.code)} 행동`}>
+      <div className="dock-body">
+        <div className="dock-card" onMouseEnter={() => onInspect(dock.code)}>
+          <Piece view={{ code: dock.code, pos: POS.FACEUP_ATTACK }} size="md" />
+        </div>
+        <div className="dock-main">
+          <b className="dock-name">{nameOf(dock.code)}</b>
+          <div className="dock-actions">
+            {dock.actions.map((a, i) => (
+              <button key={i} type="button" className="dock-btn" onClick={() => onPick(a.answer)} autoFocus={i === 0}>
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button type="button" className="dock-x" onClick={onClose}>
+          닫기
         </button>
-      ))}
-      <button type="button" className="am-close" onClick={onClose} aria-label={`${menu.title} 메뉴 닫기`}>
-        닫기
-      </button>
+      </div>
     </div>
   );
 }
@@ -782,9 +893,7 @@ function PromptBar({
   let actions: React.ReactNode = null;
   let extra: React.ReactNode = null;
   let tone = '';
-  if (prompt?.kind === 'idle') text = '빛나는 카드를 눌러 행동하세요. 다음 페이즈로는 오른쪽 아래 버튼.';
-  else if (prompt?.kind === 'battle') text = '공격할 몬스터를 누르세요. 끝나면 오른쪽 아래 버튼.';
-  else if (prompt?.kind === 'place') text = `${prompt.hint ?? (prompt.disable ? '사용할 수 없게 할 존을 고르세요' : '카드를 놓을 존을 고르세요')}${prompt.count > 1 ? ` (${zonePicks}/${prompt.count})` : ''}`;
+  if (prompt?.kind === 'place') text = `${prompt.hint ?? (prompt.disable ? '사용할 수 없게 할 존을 고르세요' : '카드를 놓을 존을 고르세요')}${prompt.count > 1 ? ` (${zonePicks}/${prompt.count})` : ''}`;
   else if (prompt?.kind === 'chain') {
     tone = 'chain';
     text = prompt.forced ? '처리할 효과를 고르세요' : '체인하시겠습니까? 금색으로 빛나는 카드를 누르면 발동합니다.';
@@ -814,7 +923,7 @@ function PromptBar({
       );
   } else if (prompt && fieldPick && prompt.kind === 'select') {
     tone = 'pick';
-    text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.min === prompt.max ? prompt.min : `${prompt.min}~${prompt.max}`}장${prompt.max > 1 ? `, ${picks.length}장 고름` : ''})`;
+    text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.min === prompt.max ? prompt.min : `${prompt.min}~${prompt.max}`}장${prompt.max > 1 ? `, ${picks.length}장 고름${picks.length ? ' · 다시 누르면 뺍니다' : ''}` : ''})`;
     const ok = picks.length >= prompt.min && picks.length <= prompt.max;
     actions = (
       <>
@@ -832,7 +941,7 @@ function PromptBar({
     );
   } else if (prompt && fieldPick && prompt.kind === 'unselect') {
     tone = 'pick';
-    text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.unselect.length}장 고름, ${prompt.min}~${prompt.max}장)`;
+    text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.unselect.length}장 고름${prompt.unselect.length ? ', 고른 카드를 다시 누르면 뺍니다' : ''})`;
     if (prompt.canFinish || prompt.canCancel)
       actions = (
         <button type="button" className="bar-btn" onClick={() => send({ kind: 'unselect', i: null })}>
@@ -1037,12 +1146,14 @@ function PromptDialog({ prompt, picks, setPicks, send, onInspect }: { prompt: Pr
   );
 }
 
-function PileViewer({
+function SidePanel({
   title,
   cards,
   loc,
   seat,
   actionsByKey,
+  selectedKey,
+  gold,
   onPick,
   onInspect,
   onClose,
@@ -1052,39 +1163,41 @@ function PileViewer({
   loc: number;
   seat: Seat;
   actionsByKey: Map<string, MenuAction[]>;
-  onPick: (a: Answer) => void;
+  selectedKey: string | null;
+  gold: boolean;
+  onPick: (key: string, code: number) => void;
   onInspect: (code: number) => void;
   onClose: () => void;
 }) {
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="pile-view" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <h2>
+    <aside className="side-panel" role="dialog" aria-label={title}>
+      <div className="sp-head">
+        <b>
           {title} <small>{cards.length}장</small>
-        </h2>
-        {cards.length === 0 && <p className="muted">카드가 없습니다.</p>}
-        <div className="picks">
-          {cards.map((c, i) => {
-            const acts = actionsByKey.get(refKey({ c: seat, l: loc, s: i })) ?? [];
-            return (
-              <div key={i} className="pile-item">
-                <Piece view={{ ...c, pos: c.code ? POS.FACEUP_ATTACK : c.pos }} size="md" glow={acts.length ? 'act' : null} onHover={() => c.code && onInspect(c.code)} onClick={() => c.code && onInspect(c.code)} />
-                <span className="pick-name">{nameOf(c.code)}</span>
-                {acts.map((a, k) => (
-                  <button key={k} type="button" className="btn tiny primary" onClick={() => onPick(a.answer)}>
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            );
-          })}
-        </div>
-        <div className="dialog-actions">
-          <button type="button" className="btn" onClick={onClose}>
-            닫기
-          </button>
-        </div>
+        </b>
+        <button type="button" className="dock-x" onClick={onClose}>
+          닫기
+        </button>
       </div>
-    </div>
+      {cards.length === 0 && <p className="sp-empty">카드가 없습니다.</p>}
+      <div className="sp-list">
+        {cards.map((c, i) => {
+          const key = refKey({ c: seat, l: loc, s: i });
+          const can = actionsByKey.has(key);
+          return (
+            <button
+              key={i}
+              type="button"
+              className={`sp-item${can ? (gold ? ' gold' : ' act') : ''}${selectedKey === key ? ' on' : ''}`}
+              onClick={() => (can ? onPick(key, c.code) : c.code && onInspect(c.code))}
+              onMouseEnter={() => c.code && onInspect(c.code)}
+            >
+              <Piece view={{ ...c, pos: c.code ? POS.FACEUP_ATTACK : c.pos }} size="md" />
+              <span>{nameOf(c.code)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </aside>
   );
 }
