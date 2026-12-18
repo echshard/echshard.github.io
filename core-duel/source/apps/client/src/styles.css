@@ -267,3 +267,8 @@ legend { font-weight: 600; margin-bottom: 6px; }
 .rps-btn:disabled:not(.on) { opacity: 0.4; }
 .rps-result { color: var(--tray-ink) !important; }
 @media (max-width: 900px) { .lobby { grid-template-columns: 1fr; padding: 16px; } .local-grid { grid-template-columns: 1fr; } }
+
+/* 카드 전체 그림 (1287 x 2000 비율) */
+.card-full { display: block; width: 280px; aspect-ratio: 1287 / 2000; object-fit: cover; margin: 0 auto; border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.duel-left .card-full { width: 236px; }
+.mini.full { aspect-ratio: 1287 / 2000; background: #222 center / cover no-repeat; padding: 0; }

@@ -128,6 +128,12 @@ function Piece({
       onFocus={onHover}
       aria-label={card ? `${card.name}${down ? ' (뒷면)' : ''}${view.disabled ? ' (무효)' : ''}` : '뒷면 카드'}
     >
+      {art && !down ? (
+        <span className="pc-face pc-fullart" style={{ backgroundImage: `url(${art})` }}>
+          {stat !== null && stat !== undefined && (statCls || size === 'md') && <span className={`pc-stat pill${statCls}`}>{stat}</span>}
+          {view.overlays?.length ? <span className="pc-ov">{view.overlays.length}</span> : null}
+        </span>
+      ) : (
       <span className="pc-face">
         {card ? (
           <>
@@ -148,6 +154,7 @@ function Piece({
           </>
         ) : null}
       </span>
+      )}
       {view.disabled && (
         <span className="pc-neg" aria-hidden="true">
           <svg viewBox="0 0 24 24">

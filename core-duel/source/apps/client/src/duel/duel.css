@@ -500,3 +500,11 @@
 /* 카드 그림 칸: 정사각형 (상세 패널과 같은 1:1) */
 .pc-art { top: 21%; height: auto; aspect-ratio: 1 / 1; }
 .pc-stat { height: 14%; }
+
+/* 카드 비율을 전체 그림(1287 x 2000)에 맞춤 */
+.duel { --cell: calc(var(--cw) * 1.62); }
+.pc { height: calc(var(--w) * 1.554); }
+.pc-fullart { inset: 0; background: #111 center / cover no-repeat; border-radius: inherit; }
+.pc-stat.pill { left: auto; right: 4%; bottom: 3%; height: auto; padding: 1px 5px; border-radius: 4px; background: rgba(10, 18, 28, 0.85); color: #fff; font-size: calc(var(--w) * 0.14); display: block; }
+.pc-stat.pill.up { color: #7cf0a8; }
+.pc-stat.pill.dn { color: #ff8a80; }

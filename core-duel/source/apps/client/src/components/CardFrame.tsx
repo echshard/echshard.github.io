@@ -29,6 +29,8 @@ export function LinkMarkers({ markers, size = 'md' }: { markers: number[]; size?
 
 /** 상세 패널용 카드 틀. 일러스트는 imagePath가 없으면 테마 단색 플레이스홀더 */
 export function CardFrame({ card }: { card: Card }) {
+  // 카드 전체를 그린 그림(이름·텍스트·수치 포함)이 있으면 틀을 덧그리지 않고 그대로 보여 준다
+  if (card.imagePath) return <img className="card-full" src={card.imagePath} alt={card.name} />;
   const kind = frameKind(card);
   const pend = card.types.includes('pendulum');
   return (
@@ -63,6 +65,12 @@ export function MiniCard({ card, flagged }: { card: Card; flagged?: boolean }) {
   const kind = frameKind(card);
   const pend = card.types.includes('pendulum');
   const star = card.link != null ? `L${card.link}` : card.rank != null ? `R${card.rank}` : card.level != null ? `★${card.level}` : '';
+  if (card.imagePath)
+    return (
+      <div className={`mini full${flagged ? ' flagged' : ''}`} style={{ backgroundImage: `url(${card.imagePath})` }} aria-label={card.name}>
+        <span className="sr-only">{card.name}</span>
+      </div>
+    );
   return (
     <div className={`mini fk-${kind}${pend ? ' pend' : ''}${flagged ? ' flagged' : ''}`}>
       <div className={`mini-art ${THEME_CLASS[card.theme] ?? ''}`}>{star && <span className="mini-star">{star}</span>}</div>
