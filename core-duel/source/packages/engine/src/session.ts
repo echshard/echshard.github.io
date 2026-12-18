@@ -240,7 +240,8 @@ export class DuelSession {
       for (const code of st.banished ?? []) add(code, OcgLocation.REMOVED, 0, OcgPosition.FACEUP_ATTACK);
       for (const z of st.mzone ?? []) add(z.code, OcgLocation.MZONE, z.seq, z.pos ?? OcgPosition.FACEUP_ATTACK);
       for (const z of st.szone ?? []) add(z.code, OcgLocation.SZONE, z.seq, z.pos ?? OcgPosition.FACEDOWN_ATTACK);
-      for (const z of st.pzone ?? []) add(z.code, OcgLocation.PZONE, z.seq, OcgPosition.FACEUP_ATTACK);
+      // MR5 펜듈럼 존 = 마법·함정 존 양 끝(0, 4)
+      for (const z of st.pzone ?? []) add(z.code, OcgLocation.SZONE, z.seq === 0 ? 0 : 4, OcgPosition.FACEUP_ATTACK);
     }
   }
 

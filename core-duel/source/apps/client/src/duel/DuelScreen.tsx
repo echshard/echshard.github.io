@@ -73,6 +73,42 @@ const FX_MS: Record<Fx['k'], number> = { chain: 1300, resolve: 750, xsummon: 150
 const isExtraType = (c?: Card) => !!c && c.types.some((t) => t === 'fusion' || t === 'synchro' || t === 'xyz' || t === 'link');
 
 /* ───────────── 카드 한 장 ───────────── */
+/** 필드 몬스터의 공격력/수비력 판과 레벨·랭크·링크 배지. 카드가 수비 표시로 누워도 글자는 바로 선다. */
+function StatPlate({ view }: { view: CardView }) {
+  const card = cardOf(view.code);
+  if (!card || isFaceDown(view.pos) || !card.types.includes('monster')) return null;
+  const isLink = card.types.includes('link');
+  const def = !isLink && isDefense(view.pos);
+  const tone = (v?: number, b?: number) => (v === undefined || b === undefined || v === b ? '' : v > b ? ' up' : ' dn');
+  const badge = view.link
+    ? { cls: 'lk', txt: `LINK-${view.link}` }
+    : view.rank
+      ? { cls: 'rk', txt: `${view.rank}` }
+      : view.level
+        ? { cls: 'lv', txt: `${view.level}` }
+        : null;
+  return (
+    <>
+      {badge && (
+        <span className={`zbadge ${badge.cls}`} title={badge.cls === 'lk' ? '링크' : badge.cls === 'rk' ? '랭크' : '레벨'}>
+          {badge.cls !== 'lk' && <i aria-hidden="true">★</i>}
+          {badge.txt}
+        </span>
+      )}
+      {view.overlays?.length ? <span className="zov" title={`엑시즈 소재 ${view.overlays.length}장`}>{view.overlays.length}</span> : null}
+      <span className="zplate">
+        <b className={`${def ? 'off' : 'on'}${tone(view.atk, view.baseAtk)}`}>{view.atk ?? '?'}</b>
+        {!isLink && (
+          <>
+            <i>/</i>
+            <b className={`${def ? 'on' : 'off'}${tone(view.def, view.baseDef)}`}>{view.def ?? '?'}</b>
+          </>
+        )}
+      </span>
+    </>
+  );
+}
+
 function Piece({
   view,
   onClick,
@@ -148,7 +184,17 @@ function Piece({
               </span>
             )}
             {view.scaleL !== undefined && <span className="pc-scale">{view.scaleL}</span>}
-            {stat !== null && stat !== undefined && <span className={`pc-stat${statCls}`}>{stat}</span>}
+            {card.types.includes('monster') && (
+              <span className="pc-stat">
+                <b className={showDef ? 'off' : `on${statCls && !showDef ? statCls : ''}`}>{view.atk ?? card.atk ?? '?'}</b>
+                {!isLink && (
+                  <>
+                    <i>/</i>
+                    <b className={showDef ? `on${statCls}` : 'off'}>{view.def ?? card.def ?? '?'}</b>
+                  </>
+                )}
+              </span>
+            )}
             {view.overlays?.length ? <span className="pc-ov">{view.overlays.length}</span> : null}
             {down && <span className="pc-downmark">뒷면</span>}
           </>
@@ -430,6 +476,14 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
             onClick={() => clickCard(ref, view.code)}
           />
         )}
+        {view && l === LOC.MZONE && <StatPlate view={view} />}
+        {view && view.scaleL !== undefined && !isFaceDown(view.pos) && (
+          <span className="zplate scale" title="펜듈럼 스케일">
+            <i>◀</i>
+            <b className="on">{view.scaleL}</b>
+            <i>▶</i>
+          </span>
+        )}
       </div>
     );
   };
@@ -437,15 +491,34 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
   const pileBtn = (seat: Seat, which: 'grave' | 'banished' | 'extra', label: string, count: number, top?: CardView) => {
     const l = which === 'grave' ? LOC.GRAVE : which === 'banished' ? LOC.REMOVED : LOC.EXTRA;
     const has = [...actionsByKey.keys()].some((k) => k.startsWith(`${seat}:${l}:`));
+    const faceTop = top && top.code ? top : null;
     return (
-      <button key={which} type="button" className={`pile pile-${which}${has ? ` glow-${prompt?.kind === 'chain' || which === 'extra' ? 'chain' : 'act'}` : ''}${panel?.seat === seat && panel.which === which ? ' open' : ''}`} onClick={() => {
+      <button
+        key={which}
+        type="button"
+        aria-label={`${label} ${count}장`}
+        className={`pile pile-${which}${count ? '' : ' empty'}${has ? ` glow-${prompt?.kind === 'chain' || which === 'extra' ? 'chain' : 'act'}` : ''}${panel?.seat === seat && panel.which === which ? ' open' : ''}`}
+        onClick={() => {
           setPanel({ seat, which });
           if (which === 'extra' && has) setDock({ tray: 'extra', seat });
-        }} onMouseEnter={() => top?.code && setDetail(top.code)}>
-        {top && top.code ? <Piece view={{ ...top, pos: POS.FACEUP_ATTACK }} size="sm" /> : <span className="pile-empty" />}
-        <span className="pile-label">
-          {label} <b>{count}</b>
+        }}
+        onMouseEnter={() => faceTop && setDetail(faceTop.code)}
+      >
+        <span className="pile-slot">
+          {faceTop ? (
+            <Piece view={{ ...faceTop, pos: POS.FACEUP_ATTACK }} size="md" />
+          ) : count > 0 ? (
+            <span className="deck-stack" />
+          ) : (
+            <span className="pile-ghost">{label}</span>
+          )}
         </span>
+        {count > 0 && (
+          <span className="pile-tag">
+            {label}
+            <b>{count}</b>
+          </span>
+        )}
       </button>
     );
   };
@@ -465,16 +538,18 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
       </div>
     );
     const fz = zoneCell(seat, LOC.SZONE, 5, p.szone[5], 'fz');
-    const ex = pileBtn(seat, 'extra', '엑스트라', p.extraCount, p.extra.find((c) => c.code && !isFaceDown(c.pos)));
+    const ex = pileBtn(seat, 'extra', '엑스트라 덱', p.extraCount, p.extra.find((c) => c.code && !isFaceDown(c.pos)));
     const left = <div className="side-col">{top ? [ex, fz] : [fz, ex]}</div>;
     const ban = pileBtn(seat, 'banished', '제외', p.banished.length, p.banished.at(-1));
     const gy = pileBtn(seat, 'grave', '묘지', p.grave.length, p.grave.at(-1));
     const deck = (
-      <div className="pile pile-deck" aria-label={`덱 ${p.deck}장`} key="deck">
-        {p.deck > 0 ? <span className="deck-stack" /> : <span className="pile-empty" />}
-        <span className="pile-label">
-          덱 <b>{p.deck}</b>
-        </span>
+      <div className={`pile pile-deck${p.deck ? '' : ' empty'}`} aria-label={`덱 ${p.deck}장`} key="deck">
+        <span className="pile-slot">{p.deck > 0 ? <span className="deck-stack" /> : <span className="pile-ghost">덱</span>}</span>
+        {p.deck > 0 && (
+          <span className="pile-tag">
+            덱<b>{p.deck}</b>
+          </span>
+        )}
       </div>
     );
     const right = (

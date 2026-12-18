@@ -97,12 +97,6 @@
 .zone.picked { background: rgba(242, 193, 78, 0.25); }
 
 /* 덱 / 묘지 / 제외 / 엑스트라 */
-.pile { width: var(--cell); height: var(--cell); border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--grid); color: var(--tx); display: grid; place-items: center; align-content: center; gap: 2px; padding: 4px; position: relative; }
-.pile .pc { --w: calc(var(--cw) * 0.72); }
-.pile-label { font-size: 10.5px; color: var(--tx-2); white-space: nowrap; }
-.pile-label b { color: var(--tx); font-variant-numeric: tabular-nums; }
-.pile-empty { width: calc(var(--cw) * 0.72); height: calc(var(--cw) * 1.05); border-radius: 4px; border: 1px dashed #2b4459; }
-.deck-stack { width: calc(var(--cw) * 0.72); height: calc(var(--cw) * 1.05); border-radius: 4px; background: var(--back); box-shadow: 2px 2px 0 #0a121c, 4px 4px 0 #1b2d40; }
 .pile.glow-act { box-shadow: inset 0 0 0 2px var(--me), 0 0 14px rgba(82, 211, 223, 0.5); }
 .pile.glow-chain { box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px rgba(242, 193, 78, 0.55); }
 
@@ -508,3 +502,160 @@
 .pc-stat.pill { left: auto; right: 4%; bottom: 3%; height: auto; padding: 1px 5px; border-radius: 4px; background: rgba(10, 18, 28, 0.85); color: #fff; font-size: calc(var(--w) * 0.14); display: block; }
 .pc-stat.pill.up { color: #7cf0a8; }
 .pc-stat.pill.dn { color: #ff8a80; }
+
+/* ───────── 필드 몬스터: 공/수 판 · 레벨 배지 (카드가 누워도 글자는 바로 선다) ───────── */
+.zone .pc-stat, .zone .pc-star, .zone .pc-ov, .zone .pc-scale, .pile .pc-stat, .pile .pc-star, .pile .pc-ov, .pile .pc-scale, .pile .pc-link { display: none; }
+.zplate {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 2px 7px 3px;
+  border-radius: 6px;
+  background: rgba(6, 12, 20, 0.9);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 3px 8px rgba(0, 0, 0, 0.55);
+  font-family: var(--ui);
+  font-size: clamp(11px, calc(var(--cw) * 0.205), 16px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.zplate b { font-weight: 800; letter-spacing: -0.02em; }
+.zplate b.on { color: #fff; }
+.zplate b.off { color: #8ea2b6; font-weight: 700; font-size: 0.88em; }
+.zplate b.up { color: #6ff0a0; }
+.zplate b.dn { color: #ff7d74; }
+.zplate b.off.up { color: #4fb67a; }
+.zplate b.off.dn { color: #c96a63; }
+.zplate i { font-style: normal; color: #55697d; font-size: 0.82em; margin: 0 1px; }
+.zplate.scale { gap: 4px; }
+.zplate.scale i { color: #7fb8ff; font-size: 0.7em; }
+
+.zbadge {
+  position: absolute;
+  left: 2%;
+  top: 2%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: clamp(17px, calc(var(--cw) * 0.29), 22px);
+  padding: 0 6px 0 4px;
+  border-radius: 99px;
+  font-family: var(--ui);
+  font-size: clamp(11px, calc(var(--cw) * 0.2), 15px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+.zbadge i { font-style: normal; font-size: 0.85em; line-height: 1; }
+.zbadge.lv { background: linear-gradient(#e2622f, #b23d17); }
+.zbadge.lv i { color: #ffd76a; }
+.zbadge.rk { background: linear-gradient(#2b2b33, #0c0c10); }
+.zbadge.rk i { color: #f2c14e; }
+.zbadge.lk { background: linear-gradient(#2a74c9, #164c90); padding: 0 6px; letter-spacing: 0.01em; font-size: clamp(10px, calc(var(--cw) * 0.17), 13px); }
+.zov {
+  position: absolute;
+  right: 2%;
+  top: 2%;
+  z-index: 3;
+  min-width: clamp(17px, calc(var(--cw) * 0.29), 22px);
+  height: clamp(17px, calc(var(--cw) * 0.29), 22px);
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: linear-gradient(#6c56b8, #3b2f74);
+  color: #fff;
+  font-family: var(--ui);
+  font-size: clamp(11px, calc(var(--cw) * 0.19), 14px);
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+.zone.attacking .zplate, .zone.attacking .zbadge, .zone.attacking .zov { visibility: hidden; }
+
+/* 그려진(그림 없는) 카드 이름: 작은 크기에서 읽히는 고딕 */
+.pc-name { font-family: var(--ui); font-weight: 700; letter-spacing: -0.04em; font-size: calc(var(--w) * 0.125); }
+
+/* ───────── 더미: 묘지 · 제외 · 엑스트라 덱 · 덱 ───────── */
+.pile {
+  width: var(--cell);
+  height: var(--cell);
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: inset 0 0 0 1px var(--grid);
+  color: var(--tx);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  position: relative;
+  font-family: var(--ui);
+}
+button.pile { cursor: pointer; }
+button.pile:hover .pile-slot { transform: translateY(-2px); }
+.pile-slot { display: grid; place-items: center; transition: transform 0.14s ease; }
+.pile .pc { --w: calc(var(--cw) * 0.94); }
+.pile .pc.static { cursor: pointer; }
+.deck-stack {
+  width: calc(var(--cw) * 0.94);
+  height: calc(var(--cw) * 0.94 * 1.554);
+  border-radius: calc(var(--cw) * 0.06);
+  background: var(--back);
+  box-shadow: inset 0 0 0 2px #35587a, 2px 2px 0 #0a121c, 3px 3px 0 #1d3248, 5px 5px 0 #0a121c, 6px 6px 0 #1d3248;
+}
+.pile-extra .deck-stack { box-shadow: inset 0 0 0 2px #6b5a9e, 2px 2px 0 #0a121c, 3px 3px 0 #2c2450, 5px 5px 0 #0a121c, 6px 6px 0 #2c2450; }
+.pile-ghost {
+  width: calc(var(--cw) * 0.94);
+  height: calc(var(--cw) * 0.94 * 1.554);
+  border-radius: calc(var(--cw) * 0.06);
+  border: 1.5px dashed #2d4a62;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  text-align: center;
+  color: #4d6a84;
+  font-size: clamp(11px, calc(var(--cw) * 0.19), 14px);
+  font-weight: 700;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+.pile-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px 3px;
+  border-radius: 99px;
+  background: rgba(6, 12, 20, 0.92);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 3px 8px rgba(0, 0, 0, 0.55);
+  color: #9fb3c6;
+  font-size: clamp(10px, calc(var(--cw) * 0.165), 12.5px);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pile-tag b { color: #fff; font-size: 1.18em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.side.mine .pile-tag { box-shadow: 0 0 0 1px rgba(82, 211, 223, 0.35), 0 3px 8px rgba(0, 0, 0, 0.55); }
+.side.opp .pile-tag { box-shadow: 0 0 0 1px rgba(255, 143, 107, 0.35), 0 3px 8px rgba(0, 0, 0, 0.55); }
+.pile.glow-chain .pile-tag { background: #f2c14e; color: #3a2a05; }
+.pile.glow-chain .pile-tag b { color: #1d1402; }
+
+/* 그림 없는 카드 안의 공/수 줄 (패·연출용) */
+.pc-stat { display: flex; align-items: baseline; justify-content: flex-end; gap: 1px; padding-right: 5%; font-size: calc(var(--w) * 0.13); }
+.pc-stat b { font-weight: 800; }
+.pc-stat b.off { color: #6b6b6b; font-weight: 700; font-size: 0.9em; }
+.pc-stat b.up { color: #0a7a3b; }
+.pc-stat b.dn { color: #b3261e; }
+.pc-stat i { font-style: normal; color: #888; font-size: 0.85em; margin: 0 1px; }
