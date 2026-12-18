@@ -162,7 +162,7 @@ function Piece({
 }
 
 /* ───────────── 듀얼 화면 ───────────── */
-export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelController; onExit: () => void; anim?: AnimSpeed }) {
+export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: { ctl: DuelController; onExit: () => void; anim?: AnimSpeed; autoPlace?: boolean }) {
   const s = useSyncExternalStore(ctl.subscribe, ctl.get);
   const st = s.st;
   const [detail, setDetail] = useState<number | null>(null);
@@ -333,9 +333,9 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
     return m;
   }, [prompt]);
 
-  // 놓을 자리 자동 선택 (마스터 듀얼처럼). 링크 마커나 엑스트라 몬스터 존 때문에 자리가 중요할 때만 직접 고른다
+  // 설정에서 '자동'을 고른 경우에만 놓을 자리를 자동으로 정한다. 링크 마커나 엑스트라 몬스터 존 때문에 자리가 중요할 때는 항상 직접 고른다
   useEffect(() => {
-    if (!prompt || prompt.kind !== 'place' || prompt.disable || prompt.count !== 1 || s.cover) return;
+    if (!autoPlace || !prompt || prompt.kind !== 'place' || prompt.disable || prompt.count !== 1 || s.cover) return;
     const zs = prompt.zones;
     const allST = zs.every((z) => z.c === prompt.player && z.l === LOC.SZONE && z.s < 5);
     const allMain = zs.every((z) => z.c === prompt.player && z.l === LOC.MZONE && z.s < 5);
@@ -910,9 +910,12 @@ function PromptBar({
   let actions: React.ReactNode = null;
   let extra: React.ReactNode = null;
   let tone = '';
-  if (prompt?.kind === 'place') text = `${prompt.hint ?? (prompt.disable ? '사용할 수 없게 할 존을 고르세요' : '카드를 놓을 존을 고르세요')}${prompt.count > 1 ? ` (${zonePicks}/${prompt.count})` : ''}`;
+  if (prompt?.kind === 'place') {
+    tone = 'tone-pick';
+    text = `${prompt.disable ? '사용할 수 없게 할 존을 누르세요' : '빛나는 칸 중 카드를 놓을 자리를 누르세요'}${prompt.count > 1 ? ` (${zonePicks}/${prompt.count})` : ''}`;
+  }
   else if (prompt?.kind === 'chain') {
-    tone = 'chain';
+    tone = 'tone-chain';
     text = prompt.forced ? '처리할 효과를 고르세요' : '체인하시겠습니까? 금색으로 빛나는 카드를 누르면 발동합니다.';
     const offField = prompt.options.filter((o) => !onField(o.card.ref) && o.card.ref.l !== LOC.HAND);
     if (offField.length)
@@ -939,7 +942,7 @@ function PromptBar({
         </button>
       );
   } else if (prompt && fieldPick && prompt.kind === 'select') {
-    tone = 'pick';
+    tone = 'tone-pick';
     text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.min === prompt.max ? prompt.min : `${prompt.min}~${prompt.max}`}장${prompt.max > 1 ? `, ${picks.length}장 고름${picks.length ? ' · 다시 누르면 뺍니다' : ''}` : ''})`;
     const ok = picks.length >= prompt.min && picks.length <= prompt.max;
     actions = (
@@ -957,7 +960,7 @@ function PromptBar({
       </>
     );
   } else if (prompt && fieldPick && prompt.kind === 'unselect') {
-    tone = 'pick';
+    tone = 'tone-pick';
     text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.unselect.length}장 고름${prompt.unselect.length ? ', 고른 카드를 다시 누르면 뺍니다' : ''})`;
     if (prompt.canFinish || prompt.canCancel)
       actions = (

@@ -128,6 +128,7 @@ function Shell() {
           ctl={duel}
           onExit={exitDuel}
           anim={state.settings.animation}
+          autoPlace={!!state.settings.autoPlace}
         />
       )}
       {screen !== "duel" && <PreDuelOverlay />}

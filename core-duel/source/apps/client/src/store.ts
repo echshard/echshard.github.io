@@ -7,6 +7,8 @@ export type ChainMode = 'auto' | 'when-possible' | 'always';
 export interface Settings {
   chainMode: ChainMode;
   animation: 'normal' | 'fast' | 'off';
+  /** 카드를 놓을 자리를 자동으로 정함 (기본: 직접 고름) */
+  autoPlace?: boolean;
 }
 
 export interface AppState {

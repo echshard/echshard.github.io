@@ -278,8 +278,8 @@
 
 /* ── 아래 안내 띠 ── */
 .prompt-bar { position: absolute; left: 50%; bottom: calc(var(--hw) * 1.62); width: max-content; transform: translateX(-50%); z-index: 8; max-width: min(760px, 70%); background: rgba(12, 23, 35, 0.94); border-radius: 12px; padding: 10px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px #26425b; font-size: 13.5px; }
-.prompt-bar.chain { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--gold); }
-.prompt-bar.pick { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--gold); }
+.prompt-bar.tone-chain { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--gold); }
+.prompt-bar.tone-pick { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--gold); }
 .prompt-bar.warn { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--neg); }
 .pb-row { display: flex; align-items: center; gap: 14px; }
 .pb-text { flex: 1 1 auto; }
@@ -488,3 +488,8 @@
 .pick-group h3 { font-size: 12.5px; color: #f2c14e; font-weight: 700; margin-bottom: 6px; padding-left: 2px; }
 .pick-group + .pick-group { border-top: 1px solid #22405a; padding-top: 10px; }
 .pick-loc { color: #b8c7d6; font-weight: 600; }
+
+/* 놓을 자리: 더 잘 보이게 */
+.zone.selectable { background: rgba(242, 193, 78, 0.14); box-shadow: inset 0 0 0 2px var(--gold), 0 0 18px rgba(242, 193, 78, 0.55); animation: zonePulse 1.1s ease-in-out infinite; }
+.zone.selectable:hover { background: rgba(242, 193, 78, 0.32); }
+@keyframes zonePulse { 50% { background: rgba(242, 193, 78, 0.04); box-shadow: inset 0 0 0 2px rgba(242, 193, 78, 0.6), 0 0 6px rgba(242, 193, 78, 0.2); } }

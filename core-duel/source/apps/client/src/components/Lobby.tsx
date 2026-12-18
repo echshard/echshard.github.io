@@ -94,6 +94,17 @@ export function Lobby({ state, actions, goEdit, onLocal, localBusy }: Props) {
             </label>
           ))}
         </fieldset>
+        <fieldset>
+          <legend>카드를 놓을 자리</legend>
+          <label className="radio">
+            <input type="radio" name="place" checked={!state.settings.autoPlace} onChange={() => actions.updateSettings({ autoPlace: false })} />
+            직접 고르기
+          </label>
+          <label className="radio">
+            <input type="radio" name="place" checked={!!state.settings.autoPlace} onChange={() => actions.updateSettings({ autoPlace: true })} />
+            자동 (가운데부터)
+          </label>
+        </fieldset>
       </section>
 
       <LocalSetup state={state} onStart={onLocal} busy={localBusy} />
