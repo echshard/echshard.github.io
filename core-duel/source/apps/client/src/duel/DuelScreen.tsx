@@ -515,7 +515,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
           />
         )}
         {view && l === LOC.MZONE && <StatPlate view={view} />}
-        {view && view.scaleL !== undefined && !isFaceDown(view.pos) && (
+        {view && l !== LOC.MZONE && view.scaleL !== undefined && !isFaceDown(view.pos) && (
           <span className="zplate scale" title="펜듈럼 스케일">
             <i>◀</i>
             <b className="on">{view.scaleL}</b>
