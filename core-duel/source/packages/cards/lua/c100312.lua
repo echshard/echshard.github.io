@@ -74,8 +74,10 @@ function s.atkval(e,c)
 end
 function s.relfilter(c) return c:IsSetCard(SET_HGB) end
 function s.negcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.CheckReleaseGroupCost(tp,s.relfilter,1,false,nil,nil) end
-	local g=Duel.SelectReleaseGroupCost(tp,s.relfilter,1,1,false,nil,nil)
+	local f=function(x) return x:IsFaceup() and s.relfilter(x) end
+	if chk==0 then return Duel.IsExistingMatchingCard(f,tp,LOCATION_MZONE,0,1,nil) end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)
+	local g=Duel.SelectMatchingCard(tp,f,tp,LOCATION_MZONE,0,1,1,nil)
 	Duel.Release(g,REASON_COST)
 end
 function s.negtg(e,tp,eg,ep,ev,re,r,rp,chk)

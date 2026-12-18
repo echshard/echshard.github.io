@@ -36,8 +36,8 @@ function s.initial_effect(c)
 	e3:SetRange(LOCATION_MZONE)
 	e3:SetCountLimit(1,{id,1})
 	e3:SetCost(function(e,tp,eg,ep,ev,re,r,rp,chk)
-		if chk==0 then return Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,nil) end
-		Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD)
+		if chk==0 then return Orika.CostDiscardCheck(tp) end
+		Orika.CostDiscard(tp)
 	end)
 	e3:SetTarget(s.thtg)
 	e3:SetOperation(s.thop)

@@ -42,7 +42,7 @@ function s.initial_effect(c)
 end
 function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	if chk==0 then return c:IsReleasable() end
+	if chk==0 then return true end
 	Duel.Release(c,REASON_COST)
 end
 function s.spfilter(c,e,tp) return c:IsSetCard(SET_CORE) and c:IsMonster() and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end

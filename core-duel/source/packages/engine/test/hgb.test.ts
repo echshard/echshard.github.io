@@ -225,7 +225,7 @@ describe('확격보', () => {
 
   it('확격보 · 스카이블루 A: ① 다른 확격보 +700, ③ 확격보 함정을 패에서 발동, ④ 상대 메인 페이즈에 끼야 ②', async () => {
     const d = await duel(
-      { mzone: ['확격보 · 스카이블루 A(어웨이크드)', '확격보 끼야'], hand: ['확보하고, 격리하고, 보호하라!', '확격보 라우트'], deck: ['확격보 - 격리', '바이오 코어 H'] },
+      { mzone: ['확격보 · 스카이블루 A', '확격보 끼야'], hand: ['확보하고, 격리하고, 보호하라!', '확격보 라우트'], deck: ['확격보 - 격리', '바이오 코어 H'] },
       { mzone: ['레밍턴 · DH'], hand: ['바이오 코어 H'] },
     );
     expect(d.card(0, 'mzone', '확격보 끼야')?.atk).toBe(2700);
@@ -248,12 +248,12 @@ describe('확격보', () => {
   });
 
   it('확격보 · 스카이블루 B: ④ 다른 확격보 카드 대상 불가, BA ③ 공격력 계산(링크 수비력 제외)', async () => {
-    const d = await duel({ mzone: ['확격보 · 스카이블루 BA(밸런스)', '확격보 끼야', '확격보 · 차몽', '확격보 · 스카이블루 B(버서크)'] });
+    const d = await duel({ mzone: ['확격보 · 스카이블루 BA', '확격보 끼야', '확격보 · 차몽', '확격보 · 스카이블루 B'] });
     // 끼야 2000+1400, 차몽 1400(+수비 없음), B 3200+1500 = 9500 (차몽 링크 앞 보너스 제외 계산은 엔진 값)
-    const ba = d.card(0, 'mzone', '확격보 · 스카이블루 BA(밸런스)');
+    const ba = d.card(0, 'mzone', '확격보 · 스카이블루 BA');
     const kk = d.card(0, 'mzone', '확격보 끼야')!;
     const ch = d.card(0, 'mzone', '확격보 · 차몽')!;
-    const b = d.card(0, 'mzone', '확격보 · 스카이블루 B(버서크)')!;
+    const b = d.card(0, 'mzone', '확격보 · 스카이블루 B')!;
     expect(ba?.atk).toBe(kk.atk! + kk.def! + ch.atk! + b.atk! + b.def!);
     noErrors(d);
   });

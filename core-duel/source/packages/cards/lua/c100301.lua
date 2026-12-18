@@ -26,10 +26,10 @@ function s.initial_effect(c)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
 	Orika.AddAwakenedQuick(c,e1)
-	--② 엑시즈 소재를 1~2개 제거: 덱에서 그 수만큼 "확격보" 몬스터 특수 소환, 레벨 조정
+	--② 이 카드 이외의 자신 몬스터 1~2장 파괴: 덱에서 그 수만큼 "확격보" 몬스터 특수 소환, 레벨 조정 (확정 2026-12-18)
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,2))
-	e2:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_LVCHANGE)
+	e2:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_LVCHANGE+CATEGORY_DESTROY)
 	e2:SetType(EFFECT_TYPE_IGNITION)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1,{id,2})
@@ -89,11 +89,23 @@ function s.maxsp(e,tp)
 	if Duel.IsPlayerAffectedByEffect(tp,CARD_BLUEEYES_SPIRIT) then ft=math.min(ft,1) end
 	return math.min(2,ft,Duel.GetMatchingGroupCount(s.dspfilter,tp,LOCATION_DECK,0,nil,e,tp))
 end
+-- 코스트: 이 카드 이외의 자신 필드의 몬스터 1~2장 파괴. 파괴한 수만큼 덱에서 특수 소환할 자리가 남아야 한다
+function s.desfilter(c) return true end
+function s.descheck(e,tp)
+	local dn=Duel.GetMatchingGroupCount(s.dspfilter,tp,LOCATION_DECK,0,nil,e,tp)
+	if Duel.IsPlayerAffectedByEffect(tp,CARD_BLUEEYES_SPIRIT) then dn=math.min(dn,1) end
+	return function(sg) return #sg<=dn and Duel.GetMZoneCount(tp,sg)>=#sg end
+end
 function s.xcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	local mx=s.maxsp(e,tp)
-	if chk==0 then return mx>0 and Duel.CheckRemoveOverlayCard(tp,1,0,1,REASON_COST) end
-	Duel.RemoveOverlayCard(tp,1,0,1,mx,REASON_COST)
-	e:SetLabel(#Duel.GetOperatedGroup())
+	local c=e:GetHandler()
+	local g=Duel.GetMatchingGroup(s.desfilter,tp,LOCATION_MZONE,0,c)
+	local ok=s.descheck(e,tp)
+	local rescon=function(sg) return ok(sg) end
+	if chk==0 then return aux.SelectUnselectGroup(g,e,tp,1,2,rescon,0) end
+	local sg=aux.SelectUnselectGroup(g,e,tp,1,2,rescon,1,tp,HINTMSG_DESTROY,rescon)
+	Duel.Destroy(sg,REASON_COST)
+	--파괴되지 않은 카드가 있어도 고른 수만큼 처리한다 (남는 자리만큼)
+	e:SetLabel(#sg)
 end
 function s.xtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
@@ -103,7 +115,8 @@ function s.hgbfield(c) return c:IsFaceup() and c:IsSetCard(SET_HGB) and c:HasLev
 function s.xop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local ct=e:GetLabel()
-	if ct<=0 or Duel.GetLocationCount(tp,LOCATION_MZONE)<ct then return end
+	ct=math.min(ct,Duel.GetLocationCount(tp,LOCATION_MZONE))
+	if ct<=0 then return end
 	local g=Duel.GetMatchingGroup(s.dspfilter,tp,LOCATION_DECK,0,nil,e,tp)
 	if #g<ct then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)

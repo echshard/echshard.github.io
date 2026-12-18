@@ -27,11 +27,11 @@ describe('카드 데이터', () => {
   it('테마 판정: 확정된 룰 해석 반영', () => {
     // 괄호 무시, 카드명 기준
     expect(cards.filter((c) => c.archetypes.includes('BS')).map((c) => c.name).sort()).toEqual(
-      ['스카이블루 • BS', '플라워캣 • BS', 'BS 라우트', '스카이블루 • BC(바이오코어)', 'BS 벨', 'BS 플래닝', 'BS 익스플로젼'].sort(),
+      ['스카이블루 • BS', '플라워캣 • BS', 'BS 라우트', '스카이블루 • BC', 'BS 벨', 'BS 플래닝', 'BS 익스플로젼'].sort(),
     );
     // 코어: 이름에 "코어" 포함, BC 포함
     expect(cards.filter((c) => c.archetypes.includes('CORE')).map((c) => c.name).sort()).toEqual(
-      ['스카이블루 • BC(바이오코어)', '바이오 코어 ADH', '바이오 코어 A', '바이오 코어 D', '바이오 코어 H'].sort(),
+      ['스카이블루 • BC', '바이오 코어 ADH', '바이오 코어 A', '바이오 코어 D', '바이오 코어 H'].sort(),
     );
     // 두 마인은 DH 취급, ADH는 DH 아님
     expect(get('버그의 마인').archetypes).toContain('DH');

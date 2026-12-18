@@ -38,7 +38,7 @@ function s.initial_effect(c)
 	e2:SetType(EFFECT_TYPE_IGNITION)
 	e2:SetRange(LOCATION_GRAVE)
 	e2:SetCountLimit(1,{id,2})
-	e2:SetCost(aux.bfgcost)
+	e2:SetCost(Orika.BanishSelfCost)
 	e2:SetTarget(s.eqtg)
 	e2:SetOperation(s.eqop)
 	c:RegisterEffect(e2)
@@ -79,7 +79,7 @@ function s.contactop(g,tp)
 	Duel.SendtoGrave(g,REASON_COST+REASON_MATERIAL)
 end
 -- ① 릴리스 후보: 레벨이 있는 패/필드 몬스터 (BC 본인은 제외하지 않고, 남는 BC가 있는지 따로 확인)
-function s.relfilter(c) return c:IsMonster() and c:HasLevel() and c:IsReleasable() and (c:IsLocation(LOCATION_HAND) or c:IsFaceup()) end
+function s.relfilter(c) return c:IsMonster() and c:HasLevel() and (c:IsLocation(LOCATION_HAND) or c:IsFaceup()) end
 function s.ritfilter(c,e,tp) return c:IsCode(CARD_SKYBLUE_BC) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,tp,false,true) end
 function s.rescon(sg,e,tp,mg)
 	local c=e:GetHandler()
@@ -89,7 +89,7 @@ end
 function s.ritcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	local g=Duel.GetMatchingGroup(s.relfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,nil)
-	if chk==0 then return c:IsReleasable() and g:IsContains(c) and aux.SelectUnselectGroup(g,e,tp,1,#g,s.rescon,0) end
+	if chk==0 then return g:IsContains(c) and aux.SelectUnselectGroup(g,e,tp,1,#g,s.rescon,0) end
 	local sg=aux.SelectUnselectGroup(g,e,tp,1,#g,s.rescon,1,tp,HINTMSG_RELEASE,s.rescon)
 	sg:KeepAlive()
 	e:SetLabelObject(sg)

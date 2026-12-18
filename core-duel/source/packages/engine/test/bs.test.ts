@@ -27,12 +27,12 @@ describe('BS', () => {
   });
 
   it('스카이블루 • BS ②: 패 1장 버리고 BS 의식 몬스터 서치 / 1턴 1번', async () => {
-    const d = await duel({ mzone: ['스카이블루 • BS'], hand: ['바이오 코어 H', '바이오 코어 D'], deck: ['스카이블루 • BC(바이오코어)', '스카이블루 • BC(바이오코어)'] });
+    const d = await duel({ mzone: ['스카이블루 • BS'], hand: ['바이오 코어 H', '바이오 코어 D'], deck: ['스카이블루 • BC', '스카이블루 • BC'] });
     d.idle('activate', '스카이블루 • BS', '②');
     d.select(['바이오 코어 H']);
     d.passChains();
-    d.select(['스카이블루 • BC(바이오코어)']);
-    expect(d.names(0, 'hand')).toContain('스카이블루 • BC(바이오코어)');
+    d.select(['스카이블루 • BC']);
+    expect(d.names(0, 'hand')).toContain('스카이블루 • BC');
     expect(d.names(0, 'grave')).toContain('바이오 코어 H');
     expect(d.canIdle('activate', '스카이블루 • BS', '②')).toBe(false);
     noErrors(d);
@@ -149,7 +149,7 @@ describe('BS', () => {
   it('바이오 코어 ADH: 필드의 코어 3장으로 특수 소환 → ① 릴리스로 BC 의식 소환 → BC ② 장착, BS 벨 ② 소생', async () => {
     const d = await duel({
       mzone: ['바이오 코어 A', '바이오 코어 D', '바이오 코어 H', 'BS 벨'],
-      hand: ['스카이블루 • BC(바이오코어)'],
+      hand: ['스카이블루 • BC'],
       extra: ['바이오 코어 ADH'],
     });
     d.idle('spsummon', '바이오 코어 ADH');
@@ -161,15 +161,15 @@ describe('BS', () => {
     d.idle('activate', '바이오 코어 ADH', '①');
     d.select(['바이오 코어 ADH', 'BS 벨']);
     d.passChains();
-    d.select(['스카이블루 • BC(바이오코어)']);
+    d.select(['스카이블루 • BC']);
     d.auto();
-    d.chain('스카이블루 • BC(바이오코어)');
+    d.chain('스카이블루 • BC');
     d.chain('BS 벨');
     d.passChains();
     d.select(['바이오 코어 A', '바이오 코어 D', '바이오 코어 H']);
     d.passChains();
     const field = d.names(0, 'mzone');
-    expect(field).toContain('스카이블루 • BC(바이오코어)');
+    expect(field).toContain('스카이블루 • BC');
     expect(field).toContain('BS 벨'); // ② 의식 소재로 묘지 → 소생
     expect(d.names(0, 'szone').filter((n) => n.startsWith('바이오 코어')).length).toBe(3);
     noErrors(d);
@@ -177,7 +177,7 @@ describe('BS', () => {
 
   it('스카이블루 • BC ③: 상대 효과 발동 무효, 그 몬스터를 장착하고 "바이오 코어 A"로 취급', async () => {
     const d = await duel(
-      { mzone: ['스카이블루 • BC(바이오코어)'] },
+      { mzone: ['스카이블루 • BC'] },
       { hand: ['스카이블루 • BS'], deck: ['BS 라우트', '바이오 코어 H'] },
       { first: 1 },
     );
@@ -185,7 +185,7 @@ describe('BS', () => {
     d.auto();
     trigger(d, '스카이블루 • BS');
     expect(d.prompt.player).toBe(0);
-    d.chain('스카이블루 • BC(바이오코어)');
+    d.chain('스카이블루 • BC');
     d.passChains();
     expect(d.names(1, 'hand')).not.toContain('BS 라우트');
     // 장착됨 (카드명 변경은 엔진 안에서만 적용되어 화면에는 원래 카드로 보인다)
@@ -195,12 +195,12 @@ describe('BS', () => {
 
   it('바이오 코어 ADH ②: 묘지에서 제외 → 의식 몬스터에 코어 장착 / A ④: 장착에서 특수 소환, 상대 공격력 0', async () => {
     const d = await duel(
-      { mzone: ['스카이블루 • BC(바이오코어)'], grave: ['바이오 코어 ADH', '바이오 코어 A', '바이오 코어 D'] },
+      { mzone: ['스카이블루 • BC'], grave: ['바이오 코어 ADH', '바이오 코어 A', '바이오 코어 D'] },
       { mzone: ['레밍턴 · DH'] },
     );
     d.idle('activate', '바이오 코어 ADH', '②');
     d.passChains();
-    d.select(['스카이블루 • BC(바이오코어)']);
+    d.select(['스카이블루 • BC']);
     d.select(['바이오 코어 A', '바이오 코어 D']);
     d.passChains();
     expect(d.names(0, 'szone').sort()).toEqual(['바이오 코어 A', '바이오 코어 D'].sort());

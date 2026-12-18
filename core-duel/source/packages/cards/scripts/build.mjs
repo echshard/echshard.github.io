@@ -16,8 +16,9 @@ const line = (n) => {
 };
 const range = (r) => (r ? lines.slice(r[0] - 1, r[1]).join('\n') : null);
 
-// 카드명 줄에서 앞 번호("1. ")와 뒤 종류 표기(" [지속 마법]")만 떼어 낸다. 카드명 자체는 그대로.
-const cleanName = (s) => s.replace(/^\d+\.\s*/, '').replace(/\s*\[[^\]]*\]\s*$/, '');
+// 카드명 줄에서 앞 번호("1. ")와 뒤 종류 표기(" [지속 마법]")를 떼어 낸다.
+// 카드명 끝의 괄호는 설명일 뿐이라 이름에서 뺀다 (확정: "스카이블루 • BC(바이오코어)" → "스카이블루 • BC").
+const cleanName = (s) => s.replace(/^\d+\.\s*/, '').replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '');
 
 const TREATED_NOTE = {
   DH: `이 카드는 "${ARCHETYPES.DH.label}" 카드로도 취급한다.`,

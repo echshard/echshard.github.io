@@ -114,13 +114,13 @@ describe('필터와 정렬', () => {
     );
     expect(filterCards(cards, { themes: ['DH'] })).toHaveLength(14);
     expect(filterCards(cards, { kinds: ['link'] }).map((c) => c.name).sort()).toEqual(
-      ['DH D 가위', 'DH D 고양이', '확격보 · 스카이블루 BA(밸런스)', '확격보 · 차몽'].sort(),
+      ['DH D 가위', 'DH D 고양이', '확격보 · 스카이블루 BA', '확격보 · 차몽'].sort(),
     );
     expect(filterCards(cards, { kinds: ['tuner'] }).map((c) => c.name).sort()).toEqual(['바이오 코어 A', '스카이블루 · 확격보'].sort());
     expect(filterCards(cards, { starMin: 12, starMax: 12 }).length).toBe(2);
-    expect(filterCards(cards, { text: '메인 페이즈 2를 스킵' }).map((c) => c.name)).toEqual(['확격보 · 스카이블루 B(버서크)']);
+    expect(filterCards(cards, { text: '메인 페이즈 2를 스킵' }).map((c) => c.name)).toEqual(['확격보 · 스카이블루 B']);
     expect(filterCards(cards, { atkMin: 3000 }).map((c) => c.name).sort()).toEqual(
-      ['가위의 마인', '스카이블루 • BC(바이오코어)', '확격보 · 스카이블루 B(버서크)'].sort(),
+      ['가위의 마인', '스카이블루 • BC', '확격보 · 스카이블루 B'].sort(),
     );
   });
 
@@ -131,7 +131,7 @@ describe('필터와 정렬', () => {
   });
 
   it('종류 표기', () => {
-    expect(cardKindLabel(byName('스카이블루 • BC(바이오코어)'))).toBe('의식 / 펜듈럼 / 효과 몬스터');
+    expect(cardKindLabel(byName('스카이블루 • BC'))).toBe('의식 / 펜듈럼 / 효과 몬스터');
     expect(cardKindLabel(byName('DH 버그'))).toBe('카운터 함정');
     expect(cardKindLabel(byName('확격보 - 격리'))).toBe('속공 마법');
   });

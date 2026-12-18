@@ -99,12 +99,12 @@ function s.spellfilter(c) return c:IsSetCard(SET_HGB) and c:IsSpell() and c:IsAb
 function s.ecost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local b1=Duel.IsPlayerCanDraw(tp,1)
 	local b2=Duel.IsExistingMatchingCard(s.spellfilter,tp,LOCATION_DECK,0,1,nil)
-	if chk==0 then return (b1 or b2) and Duel.IsExistingMatchingCard(Card.IsDestructable,tp,LOCATION_MZONE,0,1,nil) end
+	if chk==0 then return (b1 or b2) and Duel.IsExistingMatchingCard(nil,tp,LOCATION_MZONE,0,1,nil) end
 	local op=Duel.SelectEffect(tp,{b1,aux.Stringid(id,2)},{b2,aux.Stringid(id,3)})
 	e:SetLabel(op)
 	if op==1 then e:SetCategory(CATEGORY_DRAW) else e:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH) end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
-	local g=Duel.SelectMatchingCard(tp,Card.IsDestructable,tp,LOCATION_MZONE,0,1,1,nil)
+	local g=Duel.SelectMatchingCard(tp,nil,tp,LOCATION_MZONE,0,1,1,nil)
 	Duel.Destroy(g,REASON_COST)
 end
 function s.eop(e,tp,eg,ep,ev,re,r,rp)

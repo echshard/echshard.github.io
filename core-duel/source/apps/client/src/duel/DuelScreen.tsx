@@ -65,7 +65,7 @@ type Fx =
   | { k: 'solving'; n: number; code: number | null };
 
 const SPEED: Record<AnimSpeed, number> = { normal: 1, fast: 0.45, off: 0 };
-const FX_MS: Record<Fx['k'], number> = { activate: 1250, summon: 800, turn: 1100, negated: 800, solving: 520 };
+const FX_MS: Record<Fx['k'], number> = { activate: 1500, summon: 950, turn: 1200, negated: 950, solving: 650 };
 
 /* ───────────── 카드 한 장 ───────────── */
 function Piece({
@@ -140,7 +140,14 @@ function Piece({
           </>
         ) : null}
       </span>
-      {view.disabled && <span className="pc-neg">무효</span>}
+      {view.disabled && (
+        <span className="pc-neg" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+          </svg>
+        </span>
+      )}
       {chainNo ? <span className="pc-chain">{chainNo}</span> : null}
     </button>
   );
@@ -591,7 +598,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
           </svg>
         )}
 
-        <FxLayer fx={fx} me={me} />
+        <FxLayer fx={fx} me={me} speed={speed} />
 
         <PromptBar
           prompt={prompt}
@@ -674,8 +681,15 @@ export function DuelScreen({ ctl, onExit, anim = 'normal' }: { ctl: DuelControll
 }
 
 /* ───────────── 연출 ───────────── */
-function FxLayer({ fx, me }: { fx: Fx | null; me: Seat }) {
+function FxLayer({ fx, me, speed }: { fx: Fx | null; me: Seat; speed: number }) {
   if (!fx) return null;
+  return (
+    <div className="fx-life" style={{ ['--dur' as string]: `${FX_MS[fx.k] * speed}ms` }}>
+      <FxBody fx={fx} me={me} />
+    </div>
+  );
+}
+function FxBody({ fx, me }: { fx: Fx; me: Seat }) {
   if (fx.k === 'activate') {
     const card = cardOf(fx.code);
     return (
@@ -709,8 +723,11 @@ function FxLayer({ fx, me }: { fx: Fx | null; me: Seat }) {
   if (fx.k === 'negated')
     return (
       <div className="fx fx-negated" key={`n${fx.n}${Math.random()}`}>
-        <b>무효</b>
-        <small>체인 {fx.n}</small>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+        </svg>
+        <small>체인 {fx.n} 무효</small>
       </div>
     );
   return (
@@ -876,7 +893,8 @@ function PromptDialog({ prompt, picks, setPicks, send, onInspect }: { prompt: Pr
             <Piece view={{ code: prompt.card.code, pos: POS.FACEUP_ATTACK }} size="md" />
             <div>
               <b>{nameOf(prompt.card.code)}</b>
-              <p>{prompt.card.desc && prompt.card.desc !== '효과' ? prompt.card.desc : '이 효과'}을(를) 발동하시겠습니까?</p>
+              {prompt.card.desc && prompt.card.desc !== '효과' && !prompt.card.desc.endsWith('?') && <p className="yn-desc">{prompt.card.desc}</p>}
+              <p>이 효과를 발동하시겠습니까?</p>
             </div>
           </div>
           <div className="dialog-actions">

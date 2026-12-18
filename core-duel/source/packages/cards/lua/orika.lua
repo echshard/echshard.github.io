@@ -201,3 +201,25 @@ function Orika.AddEquippedSummon(c,desc,cat,countcode,opfn)
 	c:RegisterEffect(e)
 	return e
 end
+
+-- ───── 코스트 하우스 룰 (확정 2026-12-18) ─────
+-- 보호 효과(효과로 파괴되지 않음, 제외되지 않음, 릴리스할 수 없음 등) 때문에 코스트를 낼 수 없는 카드도
+-- 코스트로 고를 수 있다. 그 카드는 처리되지 않고 남지만, 효과는 그대로 발동한다.
+function Orika.CostDiscardCheck(tp,ex)
+	return Duel.IsExistingMatchingCard(nil,tp,LOCATION_HAND,0,1,ex)
+end
+function Orika.CostDiscard(tp,ex)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISCARD)
+	local g=Duel.SelectMatchingCard(tp,nil,tp,LOCATION_HAND,0,1,1,ex)
+	Duel.SendtoGrave(g,REASON_COST+REASON_DISCARD)
+end
+-- 묘지의 이 카드를 제외하는 코스트 (aux.bfgcost 대신)
+function Orika.BanishSelfCost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	Duel.Remove(e:GetHandler(),POS_FACEUP,REASON_COST)
+end
+-- 이 카드를 릴리스하는 코스트
+function Orika.ReleaseSelfCost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	Duel.Release(e:GetHandler(),REASON_COST)
+end

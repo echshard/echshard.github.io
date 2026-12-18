@@ -14,7 +14,7 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
-function s.cfilter(c,tp) return c:IsSetCard(SET_HGB) and c:IsDestructable() and (c:IsFaceup() or c:IsControler(tp)) end
+function s.cfilter(c,tp) return c:IsSetCard(SET_HGB) and (c:IsFaceup() or c:IsControler(tp)) end
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,c,tp) end

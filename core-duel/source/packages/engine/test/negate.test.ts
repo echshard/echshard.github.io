@@ -29,7 +29,7 @@ describe('무효 처리', () => {
   });
 
   it('확격보 - 격리: 무효가 된 몬스터는 그 턴에 기동 효과를 쓸 수 없다', async () => {
-    const d = await duel({ hand: ['확격보 - 격리'] }, { mzone: ['스카이블루 • BS'], hand: ['바이오 코어 H'], deck: ['스카이블루 • BC(바이오코어)'] }, { first: 0 });
+    const d = await duel({ hand: ['확격보 - 격리'] }, { mzone: ['스카이블루 • BS'], hand: ['바이오 코어 H'], deck: ['스카이블루 • BC'] }, { first: 0 });
     d.passChains();
     d.idle('activate', '확격보 - 격리');
     d.select(['스카이블루 • BS']);
@@ -51,10 +51,10 @@ describe('무효 처리', () => {
   });
 
   it('스카이블루 • BC 펜듈럼 ①: 효과가 무효인 채로 소환된 바이오 코어 H는 소환 성공 효과(LP 회복)를 발동하지 못한다', async () => {
-    const d = await duel({ hand: ['스카이블루 • BC(바이오코어)'], deck: ['바이오 코어 H', '바이오 코어 D'] });
-    d.idle('activate', '스카이블루 • BC(바이오코어)', '펜듈럼 존에 발동');
+    const d = await duel({ hand: ['스카이블루 • BC'], deck: ['바이오 코어 H', '바이오 코어 D'] });
+    d.idle('activate', '스카이블루 • BC', '펜듈럼 존에 발동');
     d.passChains();
-    d.idle('activate', '스카이블루 • BC(바이오코어)', '펜듈럼:');
+    d.idle('activate', '스카이블루 • BC', '펜듈럼:');
     d.passChains();
     d.select(['바이오 코어 H']);
     d.auto();

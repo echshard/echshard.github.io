@@ -54,8 +54,8 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 function s.rtcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,nil) end
-	Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD)
+	if chk==0 then return Orika.CostDiscardCheck(tp) end
+	Orika.CostDiscard(tp)
 end
 function s.rtfilter(c) return c:IsSetCard(SET_BS) and c:IsType(TYPE_RITUAL) and c:IsMonster() and c:IsAbleToHand() end
 function s.rttg(e,tp,eg,ep,ev,re,r,rp,chk)

@@ -17,7 +17,7 @@ function s.initial_effect(c)
 	p1:SetCondition(function() return Duel.IsMainPhase() end)
 	p1:SetCost(function(e,tp,eg,ep,ev,re,r,rp,chk)
 		local h=e:GetHandler()
-		if chk==0 then return h:IsDestructable() end
+		if chk==0 then return true end
 		Duel.Destroy(h,REASON_COST)
 	end)
 	p1:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return Duel.IsExistingMatchingCard(Card.IsFaceup,tp,LOCATION_MZONE,0,1,nil) end end)
