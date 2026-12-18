@@ -68,6 +68,8 @@ export interface SeatSetup {
   deck?: number[];
   hand?: number[];
   extra?: number[];
+  /** 엑스트라 덱에 앞면으로 놓인 펜듈럼 몬스터 */
+  extraUp?: number[];
   grave?: number[];
   banished?: number[];
   mzone?: { code: number; seq: number; pos?: number }[];
@@ -156,6 +158,9 @@ export class DuelSession {
   /** 지금 진행 중인 특수 소환이 펜듈럼 소환인지 (펜듈럼 존 카드로 고른 특수 소환) */
   private pendSummon = false;
   private pendCodes: { code: number; seat: Seat }[] = [];
+  /** 방금 선택지(옵션)를 고른 사람과, 마지막으로 기록한 선택 알림 (같은 알림이 양쪽에 오므로 한 번만 적는다) */
+  private lastChooser: Seat | null = null;
+  private lastHint: string | null = null;
   private lp: [number, number];
   private turn = 0;
   private turnTeam = 0;
@@ -239,6 +244,7 @@ export class DuelSession {
       for (const code of [...(st.deck ?? [])].reverse()) add(code, OcgLocation.DECK, 0, OcgPosition.FACEDOWN_DEFENSE);
       for (const code of st.hand ?? []) add(code, OcgLocation.HAND, 0, OcgPosition.FACEDOWN_DEFENSE);
       for (const code of st.extra ?? []) add(code, OcgLocation.EXTRA, 0, OcgPosition.FACEDOWN_DEFENSE);
+      for (const code of st.extraUp ?? []) add(code, OcgLocation.EXTRA, 0, OcgPosition.FACEUP_ATTACK);
       for (const code of st.grave ?? []) add(code, OcgLocation.GRAVE, 0, OcgPosition.FACEUP_ATTACK);
       for (const code of st.banished ?? []) add(code, OcgLocation.REMOVED, 0, OcgPosition.FACEUP_ATTACK);
       for (const z of st.mzone ?? []) add(z.code, OcgLocation.MZONE, z.seq, z.pos ?? OcgPosition.FACEUP_ATTACK);
@@ -444,6 +450,8 @@ export class DuelSession {
   }
 
   private buildPending(m: OcgMessage): PendingSelect {
+    this.lastChooser = null;
+    this.lastHint = null;
     const player = this.seatOf((m as SelectMsg).player);
     const hint = this.hintFor[player];
     this.hintFor[player] = null;
@@ -529,7 +537,11 @@ export class DuelSession {
         return make({ kind: 'yesno', desc: this.descText(m.description) }, (a) => (a.kind === 'yesno' ? { type: OcgResponseType.SELECT_YESNO, yes: !!a.yes } : '잘못된 응답'));
       case OcgMessageType.SELECT_OPTION: {
         const options = m.options.map((d, i) => ({ i, desc: this.descText(d) }));
-        return make({ kind: 'option', options }, (a) => (a.kind === 'option' && inRange(a.i, options.length) ? { type: OcgResponseType.SELECT_OPTION, index: a.i } : '없는 선택지입니다'));
+        return make({ kind: 'option', options }, (a) => {
+          if (a.kind !== 'option' || !inRange(a.i, options.length)) return '없는 선택지입니다';
+          this.lastChooser = player;
+          return { type: OcgResponseType.SELECT_OPTION, index: a.i };
+        });
       }
       case OcgMessageType.SELECT_CARD:
       case OcgMessageType.SELECT_TRIBUTE: {
@@ -662,7 +674,12 @@ export class DuelSession {
         }
         else if (m.hint_type === HINT_OPSELECTED || m.hint_type === HINT_EFFECT) {
           const t = this.descText(m.hint);
-          if (t && t !== '효과') this.pushLog(seat, { text: `상대가 고른 것: ${t}`, kind: 'info' });
+          if (t && t !== '효과') {
+            // 엔진은 고른 사람에게도, 상대에게도 이 알림을 보낸다. 방금 고른 사람이 있으면 그 사람 기준으로 한 줄만 적는다
+            const chooser: Seat = this.lastChooser ?? ((1 - seat) as Seat);
+            if (this.lastHint !== t) this.perSeat((v) => `${v === chooser ? '내가' : '상대가'} 고른 것: ${t}`, 'info');
+            this.lastHint = t;
+          }
         } else if (m.hint_type === HINT_CARD) {
           // 효과를 처리하는 카드 표시
         }

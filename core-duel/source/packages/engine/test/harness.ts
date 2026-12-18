@@ -22,6 +22,7 @@ type NamedSetup = {
   deck?: string[];
   hand?: string[];
   extra?: string[];
+  extraUp?: string[];
   grave?: string[];
   banished?: string[];
   mzone?: (string | { name: string; seq: number; pos?: number })[];
@@ -40,6 +41,7 @@ function toSetup(n: NamedSetup = {}): SeatSetup {
     deck: (n.deck ?? Array(10).fill(FILLER)).map(id),
     hand: n.hand?.map(id),
     extra: n.extra?.map(id),
+    extraUp: n.extraUp?.map(id),
     grave: n.grave?.map(id),
     banished: n.banished?.map(id),
     mzone: zone(n.mzone),

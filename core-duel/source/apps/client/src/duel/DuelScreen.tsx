@@ -970,7 +970,6 @@ function FxBody({ fx, me }: { fx: Fx; me: Seat }) {
             </span>
           ))}
         </div>
-        <b className="ps-title">펜듈럼 소환</b>
       </div>
     );
   if (fx.k === 'chain' || fx.k === 'resolve') {
