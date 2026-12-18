@@ -4,6 +4,7 @@ import { type Card, frameKind } from '@core-duel/shared';
 import { CARDS_BY_ID } from '../data';
 import { CardDetail } from '../components/CardDetail';
 import { LinkMarkers } from '../components/CardFrame';
+import { type Boss, LiveArt, preloadBossArt, useBosses } from '../components/LiveArt';
 import type { DuelController } from './controller';
 import './duel.css';
 
@@ -65,11 +66,28 @@ type Fx =
   | { k: 'resolve'; links: ChainLink[]; n: number; negated?: boolean }
   /** 엑스트라 덱에서 소환 */
   | { k: 'xsummon'; code: number; seat: Seat }
+  /** 펜듈럼 소환: 양쪽 스케일과 이번에 나온 몬스터들 */
+  | { k: 'psummon'; seat: Seat; codes: number[]; scales: ({ code: number; scale: number } | null)[] }
+  /** 테마 에이스 몬스터 등장 (라이브 일러스트) */
+  | { k: 'boss'; code: number; seat: Seat; how: string }
   | { k: 'turn'; turn: number; mine: boolean }
   | { k: 'negated'; n: number };
 
 const SPEED: Record<AnimSpeed, number> = { normal: 1, fast: 0.45, off: 0 };
-const FX_MS: Record<Fx['k'], number> = { chain: 1300, resolve: 750, xsummon: 1500, turn: 1200, negated: 900 };
+const FX_MS: Record<Fx['k'], number> = { chain: 1300, resolve: 750, xsummon: 1500, psummon: 2900, boss: 4200, turn: 1200, negated: 900 };
+/** 소환 방법 이름 (에이스 등장 연출의 작은 글씨) */
+const summonWord = (c: Card | undefined, how: string) => {
+  if (how === 'pendulum') return '펜듈럼 소환';
+  if (how === 'normal') return '일반 소환';
+  if (how === 'flip') return '반전 소환';
+  const t = c?.types ?? [];
+  if (t.includes('ritual')) return '의식 소환';
+  if (t.includes('fusion')) return '융합 소환';
+  if (t.includes('synchro')) return '싱크로 소환';
+  if (t.includes('xyz')) return '엑시즈 소환';
+  if (t.includes('link')) return '링크 소환';
+  return '특수 소환';
+};
 const isExtraType = (c?: Card) => !!c && c.types.some((t) => t === 'fusion' || t === 'synchro' || t === 'xyz' || t === 'link');
 
 /* ───────────── 카드 한 장 ───────────── */
@@ -251,7 +269,9 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
   }, [prompt?.id]);
 
   // 연출 큐: 한 번에 하나씩 보여 준다
+  const fxTimer = useRef<number>(0);
   const playNext = useCallback(() => {
+    window.clearTimeout(fxTimer.current);
     const next = queue.current.shift();
     if (!next) {
       playing.current = false;
@@ -260,8 +280,10 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
     }
     playing.current = true;
     setFx(next);
-    window.setTimeout(playNext, FX_MS[next.k] * speed);
+    fxTimer.current = window.setTimeout(playNext, FX_MS[next.k] * speed);
   }, [speed]);
+  const bosses = useBosses();
+  useEffect(() => preloadBossArt(), []);
 
   const me = s.seat;
   useLayoutEffect(() => {
@@ -271,6 +293,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
       setFlashKeys((f) => [...f, k]);
       window.setTimeout(() => setFlashKeys((f) => f.filter((x) => x !== k)), 900);
     };
+    const bossAfter: Fx[] = [];
     for (const ev of st.events) {
       if (ev.t === 'reveal') {
         setReveal(ev);
@@ -300,12 +323,27 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
         if (speed && links.length >= 2) queue.current.push({ k: 'resolve', links: links.slice(0, ev.n), n: ev.n });
       } else if (ev.t === 'chainEnd') chainLinks.current = [];
       if (!speed) continue;
-      if (ev.t === 'summon' && ev.how === 'special' && isExtraType(cardOf(ev.code))) queue.current.push({ k: 'xsummon', code: ev.code, seat: ev.seat });
-      else if (ev.t === 'turn') {
+      if (ev.t === 'summon') {
+        const boss = bosses?.get(ev.code);
+        const how = summonWord(cardOf(ev.code), ev.how);
+        if (ev.how === 'pendulum') {
+          // 같은 펜듈럼 소환으로 나온 몬스터는 한 연출로 묶는다. 에이스는 그 뒤에 따로
+          const last = queue.current.at(-1);
+          if (last && last.k === 'psummon' && last.seat === ev.seat) last.codes.push(ev.code);
+          else {
+            const sz = st.view.players[ev.seat].szone;
+            const sc = (c: CardView | null) => (c && c.code && c.scaleL !== undefined ? { code: c.code, scale: c.scaleL } : null);
+            queue.current.push({ k: 'psummon', seat: ev.seat, codes: [ev.code], scales: [sc(sz[0]), sc(sz[4])] });
+          }
+          if (boss) bossAfter.push({ k: 'boss', code: ev.code, seat: ev.seat, how });
+        } else if (boss && ev.how !== 'flip') queue.current.push({ k: 'boss', code: ev.code, seat: ev.seat, how });
+        else if (ev.how === 'special' && isExtraType(cardOf(ev.code))) queue.current.push({ k: 'xsummon', code: ev.code, seat: ev.seat });
+      } else if (ev.t === 'turn') {
         // 새 턴이 오면 밀린 연출은 버린다
         queue.current = [{ k: 'turn', turn: ev.turn, mine: ev.seat === me }];
       }
     }
+    queue.current.push(...bossAfter);
     if (queue.current.length > 12) queue.current = queue.current.slice(-12);
     if (!playing.current && queue.current.length) playNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -375,7 +413,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
       m.set(k, [...(m.get(k) ?? []), a]);
     };
     if (prompt.kind === 'idle')
-      for (const a of prompt.actions) add(a.card, { label: a.act === 'activate' ? `발동${a.card.desc ? ` · ${a.card.desc}` : ''}` : ACT_LABEL[a.act], answer: { kind: 'idle', i: a.i } });
+      for (const a of prompt.actions) add(a.card, { label: a.act === 'activate' ? `발동${a.card.desc ? ` · ${a.card.desc}` : ''}` : a.act === 'spsummon' && a.card.ref.l & (LOC.SZONE | LOC.PZONE) ? '펜듈럼 소환' : ACT_LABEL[a.act], answer: { kind: 'idle', i: a.i } });
     if (prompt.kind === 'battle')
       for (const a of prompt.actions)
         add(a.card, { label: a.act === 'attack' ? (a.direct ? '직접 공격' : '공격') : `발동${a.card.desc ? ` · ${a.card.desc}` : ''}`, answer: { kind: 'battle', i: a.i } });
@@ -756,7 +794,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
           </div>
         )}
 
-        <FxLayer fx={fx} me={me} speed={speed} />
+        <FxLayer fx={fx} me={me} speed={speed} bosses={bosses} onSkip={playNext} />
 
         {!(dock && !fieldPick) && <PromptBar
           prompt={prompt}
@@ -790,7 +828,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
         )}
       </div>
 
-      {prompt && !fieldPick && !(fx && (fx.k === 'chain' || fx.k === 'resolve' || fx.k === 'negated' || fx.k === 'xsummon')) && <PromptDialog prompt={prompt} picks={picks} setPicks={setPicks} send={send} onInspect={setDetail} />}
+      {prompt && !fieldPick && !(fx && (fx.k === 'chain' || fx.k === 'resolve' || fx.k === 'negated' || fx.k === 'xsummon' || fx.k === 'psummon' || fx.k === 'boss')) && <PromptDialog prompt={prompt} picks={picks} setPicks={setPicks} send={send} onInspect={setDetail} />}
 
       {panel && (
         <SidePanel
@@ -857,15 +895,84 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
 }
 
 /* ───────────── 연출 ───────────── */
-function FxLayer({ fx, me, speed }: { fx: Fx | null; me: Seat; speed: number }) {
+function FxLayer({ fx, me, speed, bosses, onSkip }: { fx: Fx | null; me: Seat; speed: number; bosses: Map<number, Boss> | null; onSkip: () => void }) {
   if (!fx) return null;
+  const boss = fx.k === 'boss' ? bosses?.get(fx.code) : undefined;
   return (
-    <div className="fx-life" style={{ ['--dur' as string]: `${FX_MS[fx.k] * speed}ms` }}>
-      <FxBody fx={fx} me={me} />
+    <div key={fxKey(fx)} className={`fx-life fx-life-${fx.k}`} style={{ ['--dur' as string]: `${FX_MS[fx.k] * speed}ms` }}>
+      {fx.k === 'boss' && boss ? <BossCutIn fx={fx} boss={boss} me={me} onSkip={onSkip} /> : <FxBody fx={fx} me={me} />}
     </div>
   );
 }
+let fxSeq = 0;
+const fxKeys = new WeakMap<Fx, number>();
+const fxKey = (fx: Fx) => {
+  if (!fxKeys.has(fx)) fxKeys.set(fx, ++fxSeq);
+  return fxKeys.get(fx)!;
+};
+
+/** 에이스 몬스터 등장: 레터박스 + 라이브 일러스트 + 이름. 누르면 넘긴다 */
+function BossCutIn({ fx, boss, me, onSkip }: { fx: Extract<Fx, { k: 'boss' }>; boss: Boss; me: Seat; onSkip: () => void }) {
+  const card = cardOf(fx.code);
+  const stat = card?.types.includes('link') ? `ATK ${card.atk ?? '?'}` : `ATK ${card?.atk ?? '?'} / DEF ${card?.def ?? '?'}`;
+  const lv = card?.link ? `LINK-${card.link}` : card?.rank ? `랭크 ${card.rank}` : card?.level ? `레벨 ${card.level}` : '';
+  return (
+    <div className={`fx fx-boss ${fx.seat === me ? 'mine' : 'theirs'}`} style={{ ['--accent' as string]: boss.color }} onClick={onSkip} role="button" aria-label={`${nameOf(fx.code)} 등장 연출, 눌러서 넘기기`}>
+      <LiveArt boss={boss} camera />
+      <span className="boss-shade" aria-hidden="true" />
+      <span className="boss-flash" aria-hidden="true" />
+      <span className="boss-bar top" aria-hidden="true" />
+      <span className="boss-bar bottom" aria-hidden="true" />
+      <div className="boss-title">
+        <small>
+          {fx.seat === me ? '나' : '상대'} · {fx.how}
+        </small>
+        <b>{nameOf(fx.code)}</b>
+        <span className="boss-stat">
+          {lv && <em>{lv}</em>}
+          {stat}
+        </span>
+        {boss.line && <p>{boss.line}</p>}
+      </div>
+      <span className="boss-skip">눌러서 넘기기</span>
+    </div>
+  );
+}
+
 function FxBody({ fx, me }: { fx: Fx; me: Seat }) {
+  if (fx.k === 'psummon')
+    return (
+      <div className={`fx fx-psummon ${fx.seat === me ? 'mine' : 'theirs'}`}>
+        <span className="ps-sky" aria-hidden="true" />
+        {fx.scales.map((sc, i) =>
+          sc ? (
+            <div key={i} className={`ps-pillar ${i ? 'r' : 'l'}`}>
+              <span className="ps-beam" aria-hidden="true" />
+              <Piece view={{ code: sc.code, pos: POS.FACEUP_ATTACK }} size="lg" />
+              <b className="ps-scale">{sc.scale}</b>
+            </div>
+          ) : null,
+        )}
+        <svg className="ps-pend" viewBox="-110 -12 220 140" aria-hidden="true">
+          <path className="ps-arc" d="M -73.5 61.7 A 96 96 0 0 0 73.5 61.7" />
+          <g className="ps-swing">
+            <line x1="0" y1="0" x2="0" y2="86" />
+            <circle className="ps-pivot" cx="0" cy="0" r="4" />
+            <path className="ps-gem" d="M 0 82 L 10 96 L 0 114 L -10 96 Z" />
+          </g>
+        </svg>
+        <span className="ps-portal" aria-hidden="true" />
+        <div className="ps-cards">
+          {fx.codes.map((c, i) => (
+            <span key={i} className="ps-drop" style={{ ['--i' as string]: i }}>
+              <span className="ps-ray" aria-hidden="true" />
+              <Piece view={{ code: c, pos: POS.FACEUP_ATTACK }} size="lg" />
+            </span>
+          ))}
+        </div>
+        <b className="ps-title">펜듈럼 소환</b>
+      </div>
+    );
   if (fx.k === 'chain' || fx.k === 'resolve') {
     const newest = fx.k === 'chain' ? fx.links.length : fx.n;
     return (
@@ -891,7 +998,7 @@ function FxBody({ fx, me }: { fx: Fx; me: Seat }) {
       </div>
     );
   }
-  if (fx.k === 'xsummon')
+  if (fx.k === 'xsummon' || fx.k === 'boss')
     return (
       <div className={`fx fx-xsummon ${fx.seat === me ? 'mine' : 'theirs'}`}>
         <span className="xs-ring" aria-hidden="true" />
@@ -933,25 +1040,48 @@ function BottomDock({
   onInspect: (code: number) => void;
   onClose: () => void;
 }) {
-  if ('tray' in dock)
+  if ('tray' in dock) {
+    // 같은 카드는 한 칸으로 묶고 장수를 붙인다
+    const groups: { c: CardView; key: string; n: number }[] = [];
+    for (const x of extraCards) {
+      const g = groups.find((y) => y.c.code === x.c.code);
+      if (g) g.n++;
+      else groups.push({ ...x, n: 1 });
+    }
     return (
-      <div className="dock" role="dialog" aria-label="엑스트라 덱에서 소환">
+      <div className="dock dock-extra" role="dialog" aria-label="엑스트라 덱에서 소환">
         <div className="dock-head">
-          <b>소환할 수 있는 몬스터</b>
+          <div className="dock-title">
+            <b>엑스트라 덱</b>
+            <span>지금 소환할 수 있는 몬스터 {groups.length}종</span>
+          </div>
           <button type="button" className="dock-x" onClick={onClose}>
             닫기
           </button>
         </div>
         <div className="dock-tray">
-          {extraCards.map(({ c, key }) => (
-            <button key={key} type="button" className="tray-card" onClick={() => onChoose(key, c.code)} onMouseEnter={() => onInspect(c.code)}>
-              <Piece view={{ ...c, pos: POS.FACEUP_ATTACK }} size="md" glow="chain" />
-              <span>{nameOf(c.code)}</span>
-            </button>
-          ))}
+          {groups.map(({ c, key, n }) => {
+            const card = cardOf(c.code);
+            const kind = summonWord(card, 'special').replace(' 소환', '');
+            const lv = card?.link ? `링크 ${card.link}` : card?.rank ? `랭크 ${card.rank}` : card?.level ? `레벨 ${card.level}` : '';
+            return (
+              <button key={key} type="button" className="xtray-card" onClick={() => onChoose(key, c.code)} onMouseEnter={() => onInspect(c.code)} onFocus={() => onInspect(c.code)}>
+                <span className="tray-art">
+                  <Piece view={{ ...c, pos: POS.FACEUP_ATTACK }} size="md" />
+                  {n > 1 && <span className="tray-n">×{n}</span>}
+                </span>
+                <span className="tray-name">{nameOf(c.code)}</span>
+                <span className="tray-meta">
+                  <span>{card?.link ? lv : `${kind} · ${lv}`}</span>
+                  <b>{card?.link ? `ATK ${card.atk ?? '?'}` : `${card?.atk ?? '?'} / ${card?.def ?? '?'}`}</b>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     );
+  }
   return (
     <div className="dock" role="dialog" aria-label={`${nameOf(dock.code)} 행동`}>
       <div className="dock-body">

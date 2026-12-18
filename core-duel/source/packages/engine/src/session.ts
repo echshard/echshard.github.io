@@ -153,6 +153,9 @@ export class DuelSession {
   private pending: PendingSelect | null = null;
   private promptSeq = 0;
   private hintFor: [string | null, string | null] = [null, null];
+  /** 지금 진행 중인 특수 소환이 펜듈럼 소환인지 (펜듈럼 존 카드로 고른 특수 소환) */
+  private pendSummon = false;
+  private pendCodes: { code: number; seat: Seat }[] = [];
   private lp: [number, number];
   private turn = 0;
   private turnTeam = 0;
@@ -453,6 +456,7 @@ export class DuelSession {
 
     switch (m.type) {
       case OcgMessageType.SELECT_IDLECMD: {
+        this.pendSummon = false;
         const groups: [IdleAct, SelectIdleCMDAction, typeof m.summons][] = [
           ['summon', SelectIdleCMDAction.SELECT_SUMMON, m.summons],
           ['spsummon', SelectIdleCMDAction.SELECT_SPECIAL_SUMMON, m.special_summons],
@@ -476,7 +480,13 @@ export class DuelSession {
             return '지금은 그 페이즈로 넘어갈 수 없습니다';
           }
           if (!inRange(a.i, table.length)) return '없는 선택지입니다';
-          return { type: OcgResponseType.SELECT_IDLECMD, ...table[a.i] };
+          const t = table[a.i];
+          // 펜듈럼 존의 카드로 하는 특수 소환 = 펜듈럼 소환
+          if (t.action === SelectIdleCMDAction.SELECT_SPECIAL_SUMMON) {
+            const c = m.special_summons[t.index];
+            this.pendSummon = !!c && (c.location & (LOC.SZONE | LOC.PZONE)) !== 0;
+          }
+          return { type: OcgResponseType.SELECT_IDLECMD, ...t };
         });
       }
       case OcgMessageType.SELECT_BATTLECMD: {
@@ -681,8 +691,15 @@ export class DuelSession {
         this.perSeat((v) => `${this.who(m.controller, v)}: 「${this.name(m.code)}」 일반 소환`, 'summon');
         return;
       case OcgMessageType.SPSUMMONING:
-        this.pushEvent(null, { t: 'summon', code: m.code, seat: this.seatOf(m.controller), how: 'special' });
-        this.perSeat((v) => `${this.who(m.controller, v)}: 「${this.name(m.code)}」 특수 소환`, 'summon');
+        // 펜듈럼 소환은 한 장씩 자리를 고르므로, 다 놓인 뒤(SPSUMMONED) 한꺼번에 알린다
+        if (this.pendSummon) this.pendCodes.push({ code: m.code, seat: this.seatOf(m.controller) });
+        else this.pushEvent(null, { t: 'summon', code: m.code, seat: this.seatOf(m.controller), how: 'special' });
+        this.perSeat((v) => `${this.who(m.controller, v)}: 「${this.name(m.code)}」 ${this.pendSummon ? '펜듈럼' : '특수'} 소환`, 'summon');
+        return;
+      case OcgMessageType.SPSUMMONED:
+        for (const p of this.pendCodes) this.pushEvent(null, { t: 'summon', code: p.code, seat: p.seat, how: 'pendulum' });
+        this.pendCodes = [];
+        this.pendSummon = false;
         return;
       case OcgMessageType.FLIPSUMMONING:
         this.pushEvent(null, { t: 'summon', code: m.code, seat: this.seatOf(m.controller), how: 'flip' });

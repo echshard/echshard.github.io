@@ -167,7 +167,7 @@ export type DuelEvent =
   | { t: 'solving'; n: number }
   | { t: 'negated'; n: number }
   | { t: 'chainEnd' }
-  | { t: 'summon'; code: number; seat: Seat; how: 'normal' | 'special' | 'flip' }
+  | { t: 'summon'; code: number; seat: Seat; how: 'normal' | 'special' | 'flip' | 'pendulum' }
   | { t: 'turn'; turn: number; seat: Seat }
   | { t: 'phase'; phase: number }
   | { t: 'damage'; seat: Seat; amount: number }

@@ -430,8 +430,6 @@
 .dock-x { background: #1c3047; border: 0; color: var(--tx-2); border-radius: 6px; padding: 6px 10px; font-size: 12px; align-self: flex-start; }
 .dock-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .dock-tray { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-.tray-card { display: grid; justify-items: center; gap: 6px; background: transparent; border: 0; color: var(--tx); padding: 6px 4px; width: calc(var(--cw) * 1.5); font-family: var(--card-name); font-size: 11.5px; line-height: 1.25; text-align: center; }
-.tray-card:hover { background: #16283a; border-radius: 8px; }
 
 /* 오른쪽 세로 창 (묘지·제외·엑스트라 덱) */
 .side-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 240px; z-index: 28; background: rgba(10, 19, 29, 0.97); border-left: 1px solid #24405a; display: flex; flex-direction: column; box-shadow: -14px 0 30px rgba(0, 0, 0, 0.5); animation: panelIn 0.22s ease-out; }
@@ -659,3 +657,118 @@ button.pile:hover .pile-slot { transform: translateY(-2px); }
 .pc-stat b.up { color: #0a7a3b; }
 .pc-stat b.dn { color: #b3261e; }
 .pc-stat i { font-style: normal; color: #888; font-size: 0.85em; margin: 0 1px; }
+
+/* ───────── 펜듈럼 소환 ───────── */
+.fx-life-psummon { animation-name: fxLifePs; }
+@keyframes fxLifePs { 0% { opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+.fx-psummon { inset: 0; overflow: hidden; --c: 82, 211, 223; --c2: 242, 193, 78; }
+.fx-psummon.theirs { --c: 255, 143, 107; }
+.ps-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 34%, rgba(var(--c2), 0.22), transparent 70%),
+    linear-gradient(rgba(4, 8, 16, 0.86), rgba(4, 8, 16, 0.6) 60%, rgba(4, 8, 16, 0.82));
+}
+.ps-pillar { position: absolute; top: 12%; display: grid; justify-items: center; gap: 10px; animation: psRise calc(var(--dur) * 0.3) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.ps-pillar.l { left: 9%; }
+.ps-pillar.r { right: 9%; }
+.ps-pillar .pc-lg { --w: clamp(96px, 15vh, 140px); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7), 0 0 40px rgba(var(--c), 0.7); }
+.ps-beam { position: absolute; left: 50%; top: -40vh; bottom: -60vh; width: clamp(120px, 18vh, 170px); transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(var(--c), 0.28) 30%, rgba(255, 255, 255, 0.35) 50%, rgba(var(--c), 0.28) 70%, transparent); filter: blur(2px); z-index: -1; animation: psBeam calc(var(--dur) * 0.9) ease-in-out both; }
+.ps-scale { font-size: clamp(30px, 6vh, 52px); font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 0 18px rgba(var(--c), 0.9), 0 2px 0 rgba(0, 0, 0, 0.5); font-variant-numeric: tabular-nums; }
+@keyframes psRise { from { opacity: 0; transform: translateY(40px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes psBeam { 0% { opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0.3; } }
+
+.ps-pend { position: absolute; left: 50%; top: 4%; width: min(46vw, 560px); transform: translateX(-50%); overflow: visible; }
+.ps-arc { fill: none; stroke: rgba(var(--c2), 0.9); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(var(--c2), 0.9)); stroke-dasharray: 260; stroke-dashoffset: 260; animation: psArc calc(var(--dur) * 0.55) ease-out calc(var(--dur) * 0.12) both; }
+.ps-swing { transform-box: view-box; transform-origin: 50% 8.57%; animation: psSwing calc(var(--dur) * 0.62) cubic-bezier(0.45, 0, 0.55, 1) calc(var(--dur) * 0.08) both; }
+.ps-swing line { stroke: rgba(255, 255, 255, 0.8); stroke-width: 1.6; }
+.ps-pivot { fill: #fff; }
+.ps-gem { fill: rgba(var(--c2), 1); stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 0 8px rgba(var(--c2), 1)); }
+@keyframes psArc { to { stroke-dashoffset: 0; } }
+@keyframes psSwing {
+  0% { transform: rotate(-50deg); opacity: 0; }
+  10% { opacity: 1; }
+  30% { transform: rotate(50deg); }
+  55% { transform: rotate(-40deg); }
+  75% { transform: rotate(24deg); }
+  100% { transform: rotate(0deg); }
+}
+.ps-portal { position: absolute; left: 50%; top: 30%; width: min(54vw, 620px); aspect-ratio: 4 / 1; transform: translate(-50%, -50%) scale(0.1); border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 255, 255, 0.95) 0 12%, rgba(var(--c2), 0.75) 30%, rgba(var(--c), 0.35) 55%, transparent 70%); box-shadow: 0 0 60px rgba(var(--c2), 0.6); animation: psPortal calc(var(--dur) * 0.6) cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--dur) * 0.32) both; }
+@keyframes psPortal { 0% { transform: translate(-50%, -50%) scale(0.05, 0.05); opacity: 0; } 30% { opacity: 1; } 60% { transform: translate(-50%, -50%) scale(1, 1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.15, 0.7); opacity: 0.35; } }
+.ps-cards { position: absolute; left: 0; right: 0; top: 40%; display: flex; justify-content: center; gap: clamp(14px, 2.4vw, 34px); }
+.ps-drop { position: relative; display: block; animation: psDrop calc(var(--dur) * 0.28) cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--dur) * 0.48 + var(--i) * 130ms) both; }
+.ps-drop .pc-lg { --w: clamp(92px, 15vh, 136px); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 36px rgba(var(--c2), 0.75), 0 20px 40px rgba(0, 0, 0, 0.7); }
+.ps-ray { position: absolute; left: 50%; bottom: 40%; width: 70%; height: 46vh; transform: translateX(-50%); background: linear-gradient(rgba(var(--c2), 0), rgba(var(--c2), 0.55) 70%, rgba(255, 255, 255, 0.8)); filter: blur(4px); z-index: -1; }
+@keyframes psDrop { 0% { opacity: 0; transform: translateY(-34vh) scale(0.35); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.ps-title { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font-size: clamp(30px, 6vh, 56px); font-weight: 900; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 24px rgba(var(--c2), 0.9), 0 3px 0 rgba(0, 0, 0, 0.45); animation: psTitle calc(var(--dur) * 0.35) cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--dur) * 0.5) both; }
+@keyframes psTitle { from { opacity: 0; letter-spacing: 0.5em; } to { opacity: 1; letter-spacing: 0.04em; } }
+
+/* ───────── 에이스 몬스터 등장 (라이브 일러스트) ───────── */
+.fx-life-boss { animation-name: fxLifeBoss; pointer-events: auto; }
+@keyframes fxLifeBoss { 0% { opacity: 0; } 6% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
+.fx-boss { inset: 0; overflow: hidden; pointer-events: auto; cursor: pointer; z-index: 30; }
+.fx-boss .live { animation: liveCam calc(var(--dur) * 1) cubic-bezier(0.25, 0.6, 0.3, 1) both, bossZoom calc(var(--dur) * 1) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes bossZoom { from { transform: scale(1.18); filter: brightness(2.2) saturate(0.6); } 18% { filter: brightness(1) saturate(1); } to { transform: scale(1); } }
+.boss-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.1) 55%, transparent), linear-gradient(transparent 60%, rgba(0, 0, 0, 0.55)); }
+.boss-flash { position: absolute; inset: 0; background: #fff; animation: bossFlash calc(var(--dur) * 0.16) ease-out both; }
+@keyframes bossFlash { from { opacity: 0.95; } to { opacity: 0; } }
+.boss-bar { position: absolute; left: 0; right: 0; height: 11%; background: #000; }
+.boss-bar.top { top: 0; animation: barTop calc(var(--dur) * 0.14) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.boss-bar.bottom { bottom: 0; animation: barBot calc(var(--dur) * 0.14) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.boss-bar::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+.boss-bar.top::after { bottom: 0; }
+.boss-bar.bottom::after { top: 0; }
+@keyframes barTop { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes barBot { from { transform: translateY(100%); } to { transform: none; } }
+.boss-title { position: absolute; left: 6%; bottom: 17%; display: grid; gap: 4px; color: #fff; max-width: 70%; animation: bossTitle calc(var(--dur) * 0.3) cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--dur) * 0.16) both; }
+.boss-title small { font-size: clamp(12px, 1.9vh, 16px); font-weight: 800; color: var(--accent); letter-spacing: 0.02em; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.boss-title b { font-size: clamp(32px, 7.5vh, 74px); font-weight: 900; line-height: 1.04; letter-spacing: -0.035em; text-shadow: 0 4px 28px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.6); word-break: keep-all; }
+.boss-stat { display: flex; align-items: center; gap: 10px; font-size: clamp(14px, 2.4vh, 20px); font-weight: 800; font-variant-numeric: tabular-nums; color: #e9f0f7; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.boss-stat em { font-style: normal; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 75%, #000); color: #fff; font-size: 0.85em; text-shadow: none; }
+.boss-title p { margin: 6px 0 0; font-size: clamp(14px, 2.2vh, 18px); color: #dfe7ef; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9); }
+@keyframes bossTitle { from { opacity: 0; transform: translateX(-60px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+.boss-skip { position: absolute; right: 3%; bottom: 3.5%; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.6); }
+@media (prefers-reduced-motion: reduce) {
+  .ps-swing, .ps-drop, .ps-portal, .ps-pillar, .boss-title, .fx-boss .live { animation-duration: 1ms !important; }
+}
+
+/* ───────── 엑스트라 덱 소환 창 ───────── */
+.dock-extra { min-width: 440px; padding: 14px 16px 16px; }
+.dock-extra .dock-head { margin-bottom: 12px; gap: 12px; }
+.dock-title { display: flex; align-items: baseline; gap: 10px; }
+.dock-title b { font-size: 16px; font-weight: 800; }
+.dock-title span { font-size: 12.5px; color: var(--tx-2); }
+.dock-extra .dock-tray { gap: 12px; padding: 6px 4px 8px; }
+.xtray-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  width: 124px;
+  flex: none;
+  padding: 12px 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(#152a40, #0f1f30);
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.55), 0 0 14px rgba(242, 193, 78, 0.18);
+  color: var(--tx);
+  font-family: var(--ui);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.xtray-card:hover, .xtray-card:focus-visible { background: linear-gradient(#1b3450, #13263a); transform: translateY(-3px); box-shadow: inset 0 0 0 2px var(--gold), 0 0 22px rgba(242, 193, 78, 0.45); }
+.tray-art { position: relative; display: block; }
+.xtray-card .pc { --w: 88px; }
+.xtray-card .pc-stat, .xtray-card .pc-star { display: none; }
+.tray-n { position: absolute; right: -8px; top: -8px; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; background: var(--gold); color: #2a1d02; font-size: 12px; font-weight: 900; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.tray-name { font-size: 13px; font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+.tray-meta { display: grid; gap: 1px; font-size: 11.5px; color: var(--tx-2); font-variant-numeric: tabular-nums; }
+.tray-meta b { color: #dce6f0; font-weight: 700; }
+
+/* 오른쪽 더미 목록: 이름은 고딕으로 두 줄까지 */
+.sp-head b { font-size: 15px; font-weight: 800; }
+.sp-item { font-family: var(--ui); font-size: 12px; font-weight: 700; letter-spacing: -0.02em; padding: 10px 6px 9px; gap: 7px; }
+.sp-item > :last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; min-height: 2.5em; }
+.sp-item .pc-stat, .sp-item .pc-star { display: none; }

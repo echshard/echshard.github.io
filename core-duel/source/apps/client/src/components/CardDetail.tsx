@@ -1,5 +1,7 @@
 import type { Card } from '@core-duel/shared';
+import { useState } from 'react';
 import { CardFrame } from './CardFrame';
+import { LiveViewer, useBosses } from './LiveArt';
 
 function TextBlock({ title, text }: { title?: string; text: string }) {
   return (
@@ -11,6 +13,9 @@ function TextBlock({ title, text }: { title?: string; text: string }) {
 }
 
 export function CardDetail({ card }: { card: Card | null }) {
+  const bosses = useBosses();
+  const [live, setLive] = useState(false);
+  const boss = card ? bosses?.get(card.id) : undefined;
   if (!card)
     return (
       <div className="detail empty">
@@ -21,6 +26,12 @@ export function CardDetail({ card }: { card: Card | null }) {
   return (
     <div className="detail">
       <CardFrame card={card} />
+      {boss && (
+        <button type="button" className="live-open" style={{ ['--accent' as string]: boss.color }} onClick={() => setLive(true)}>
+          라이브 일러스트 보기
+        </button>
+      )}
+      {boss && live && <LiveViewer boss={boss} name={card.name} onClose={() => setLive(false)} />}
       <div className="detail-body">
         {card.treatedAsNote && <p className="treated">{card.treatedAsNote}</p>}
         {card.materials && <TextBlock title={card.materials.includes('소재') ? undefined : '소재'} text={card.materials} />}
