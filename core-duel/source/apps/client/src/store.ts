@@ -9,6 +9,8 @@ export interface Settings {
   animation: 'normal' | 'fast' | 'off';
   /** 카드를 놓을 자리를 자동으로 정함 (기본: 직접 고름) */
   autoPlace?: boolean;
+  /** 덱 편집에서 덱을 늘 이 순서로 정렬 */
+  deckSort?: 'kind' | 'level' | 'name';
 }
 
 export interface AppState {

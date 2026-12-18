@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   type Card,
   type Deck,
@@ -44,6 +44,17 @@ export function DeckEditor({ state, actions, toast, deckId, onBack }: Props) {
   const [nameDraft, setNameDraft] = useState('');
   const [dropZone, setDropZone] = useState<DeckZone | null>(null);
 
+  const sortMode: SortMode = state.settings.deckSort ?? 'kind';
+  const sorted = (ids: number[]) => sortIds(ids, CARDS_BY_ID, sortMode);
+  // 덱을 열 때 정렬이 흐트러져 있으면 맞춘다 (예전에 넣은 카드가 끝에 붙어 있던 덱)
+  useEffect(() => {
+    if (!deck) return;
+    const main = sorted(deck.main);
+    const extra = sorted(deck.extra);
+    if (main.join() !== deck.main.join() || extra.join() !== deck.extra.join()) actions.updateDeck(deck.id, { main, extra });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deck?.id, sortMode]);
+
   const validation = useMemo(() => (deck ? validateDeck(deck, CARDS_BY_ID, BANLIST) : null), [deck]);
   const flagged = useMemo(() => new Set(validation?.issues.map((i) => i.cardId).filter((x): x is number => x != null)), [validation]);
 
@@ -61,7 +72,7 @@ export function DeckEditor({ state, actions, toast, deckId, onBack }: Props) {
   const add = (card: Card, zone: DeckZone = zoneFor(card)) => {
     const reason = canAdd(deck, card, zone, BANLIST);
     if (reason) return toast(reason);
-    actions.updateDeck(deck.id, zone === 'main' ? { main: [...deck.main, card.id] } : { extra: [...deck.extra, card.id] });
+    actions.updateDeck(deck.id, zone === 'main' ? { main: sorted([...deck.main, card.id]) } : { extra: sorted([...deck.extra, card.id]) });
   };
 
   const removeAt = (zone: DeckZone, index: number) => {
@@ -77,8 +88,10 @@ export function DeckEditor({ state, actions, toast, deckId, onBack }: Props) {
     if (i >= 0) removeAt(z, i);
   };
 
-  const sortDeck = (mode: SortMode) =>
+  const sortDeck = (mode: SortMode) => {
+    actions.updateSettings({ deckSort: mode as AppState['settings']['deckSort'] });
     actions.updateDeck(deck.id, { main: sortIds(deck.main, CARDS_BY_ID, mode), extra: sortIds(deck.extra, CARDS_BY_ID, mode) });
+  };
 
   const onZoneDrop = (zone: DeckZone, raw: string) => {
     const p = JSON.parse(raw) as DragPayload;
@@ -200,9 +213,9 @@ export function DeckEditor({ state, actions, toast, deckId, onBack }: Props) {
           <div className="deck-actions">
             <div className="seg" role="group" aria-label="정렬">
               <span>정렬</span>
-              <button type="button" onClick={() => sortDeck('kind')}>종류별</button>
-              <button type="button" onClick={() => sortDeck('level')}>레벨별</button>
-              <button type="button" onClick={() => sortDeck('name')}>이름순</button>
+              <button type="button" className={sortMode === 'kind' ? 'on' : ''} aria-pressed={sortMode === 'kind'} onClick={() => sortDeck('kind')}>종류별</button>
+              <button type="button" className={sortMode === 'level' ? 'on' : ''} aria-pressed={sortMode === 'level'} onClick={() => sortDeck('level')}>레벨별</button>
+              <button type="button" className={sortMode === 'name' ? 'on' : ''} aria-pressed={sortMode === 'name'} onClick={() => sortDeck('name')}>이름순</button>
             </div>
             <button type="button" className="dk-btn" onClick={() => setDialog('export')}>
               덱 코드

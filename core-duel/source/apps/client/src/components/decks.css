@@ -187,3 +187,4 @@
 .cd-btn:disabled { opacity: 0.35; cursor: default; }
 .cd-count { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cd-count b { color: var(--ink); font-size: 15px; }
+.dk .seg button.on { background: var(--teal); border-color: var(--teal); color: #04222a; font-weight: 800; }
