@@ -2,13 +2,14 @@ import { useCallback, useRef, useState } from "react";
 import { useAppState } from "./store";
 import { Lobby } from "./components/Lobby";
 import { DeckEditor } from "./components/DeckEditor";
+import { DeckList } from "./components/DeckList";
 import type { LocalStart } from "./components/LocalSetup";
 import type { DuelController } from "./duel/controller";
 import { DuelScreen } from "./duel/DuelScreen";
 import { OnlineProvider, useOnline } from "./online/OnlineContext";
 import { PreDuelOverlay } from "./online/OnlinePanel";
 
-type Screen = "lobby" | "editor" | "duel";
+type Screen = "lobby" | "decks" | "editor" | "duel";
 
 export function App() {
   return (
@@ -22,6 +23,11 @@ function Shell() {
   const { state, ...actions } = useAppState();
   const online = useOnline();
   const [screen, setScreen] = useState<Screen>("lobby");
+  const [editId, setEditId] = useState<string | null>(null);
+  const editDeck = (id: string | null) => {
+    setEditId(id);
+    setScreen("editor");
+  };
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [duel, setDuel] = useState<DuelController | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,48 +86,22 @@ function Shell() {
 
   return (
     <div className="app">
-      {screen === "editor" && (
-        <header className="topbar">
-          <h1 className="logo">코어 듀얼</h1>
-          {
-            <nav aria-label="화면">
-              <button
-                type="button"
-                className="tab"
-                
-                onClick={() => setScreen("lobby")}
-              >
-                ← 홈
-              </button>
-              <button
-                type="button"
-                className={screen === "editor" ? "tab on" : "tab"}
-                aria-current={screen === "editor" ? "page" : undefined}
-                onClick={() => setScreen("editor")}
-              >
-                덱 편집
-              </button>
-            </nav>
-          }
-          <span className="build-note">
-            {online.user
-              ? `${online.user.name} · 레이팅 ${online.user.rating}`
-              : "로그인하지 않음: 덱은 이 브라우저에 저장됩니다"}
-          </span>
-        </header>
-      )}
       {screen === "lobby" && (
         <Lobby
           state={state}
           actions={actions}
-          goEdit={() => setScreen("editor")}
+          goEdit={() => editDeck(state.selectedDeckId)}
+          goDecks={() => setScreen("decks")}
           toast={toast}
           onLocal={startLocal}
           localBusy={busy}
         />
       )}
+      {screen === "decks" && (
+        <DeckList state={state} actions={actions} toast={toast} onBack={() => setScreen("lobby")} onEdit={editDeck} />
+      )}
       {screen === "editor" && (
-        <DeckEditor state={state} actions={actions} toast={toast} />
+        <DeckEditor key={editId ?? "none"} state={state} actions={actions} toast={toast} deckId={editId} onBack={() => setScreen("decks")} />
       )}
       {screen === "duel" && duel && (
         <DuelScreen

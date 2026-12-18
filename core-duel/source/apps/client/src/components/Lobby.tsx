@@ -12,6 +12,7 @@ interface Props {
   state: AppState;
   actions: AppActions;
   goEdit: () => void;
+  goDecks: () => void;
   toast: (msg: string) => void;
   onLocal: (s: LocalStart) => void;
   localBusy: boolean;
@@ -31,7 +32,7 @@ function keyCardOf(ids: number[]): Card | null {
   return cards.find((c) => c.imagePath) ?? cards[0] ?? null;
 }
 
-export function Lobby({ state, actions, goEdit, onLocal, localBusy }: Props) {
+export function Lobby({ state, actions, goEdit, goDecks, onLocal, localBusy }: Props) {
   const online = useOnline();
   const [sheet, setSheet] = useState<Sheet>(null);
   const deck = state.decks.find((d) => d.id === state.selectedDeckId) ?? null;
@@ -146,10 +147,10 @@ export function Lobby({ state, actions, goEdit, onLocal, localBusy }: Props) {
               )}
             </>
           ) : (
-            <p className="dc-empty">아직 덱이 없습니다. 덱 편집에서 첫 덱을 만드세요.</p>
+            <p className="dc-empty">아직 덱이 없습니다. 덱 화면에서 첫 덱을 만드세요.</p>
           )}
-          <button type="button" className="dc-edit" onClick={goEdit}>
-            덱 편집
+          <button type="button" className="dc-edit" onClick={deck ? goEdit : goDecks}>
+            {deck ? '덱 편집' : '덱 만들기'}
           </button>
         </aside>
       </main>
@@ -158,8 +159,8 @@ export function Lobby({ state, actions, goEdit, onLocal, localBusy }: Props) {
         <button type="button" className="hn on" aria-current="page">
           홈
         </button>
-        <button type="button" className="hn" onClick={goEdit}>
-          덱 편집
+        <button type="button" className="hn" onClick={goDecks}>
+          덱
         </button>
         <button type="button" className="hn" onClick={() => setSheet('settings')}>
           설정

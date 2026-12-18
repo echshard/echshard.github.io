@@ -22,17 +22,20 @@ import { CardPool } from './CardPool';
 import { MiniCard } from './CardFrame';
 import { Modal } from './Modal';
 import { DRAG_TYPE, type DragPayload } from './dnd';
+import './decks.css';
 
 interface Props {
   state: AppState;
   actions: AppActions;
   toast: (msg: string) => void;
+  deckId: string | null;
+  onBack: () => void;
 }
 
 type Dialog = null | 'export' | 'import' | 'delete' | 'rename';
 
-export function DeckEditor({ state, actions, toast }: Props) {
-  const [activeId, setActiveId] = useState<string | null>(state.selectedDeckId ?? state.decks[0]?.id ?? null);
+export function DeckEditor({ state, actions, toast, deckId, onBack }: Props) {
+  const [activeId, setActiveId] = useState<string | null>(deckId ?? state.selectedDeckId ?? state.decks[0]?.id ?? null);
   const deck: Deck | undefined = state.decks.find((d) => d.id === activeId) ?? state.decks[0];
   const [selected, setSelected] = useState<Card | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -149,68 +152,39 @@ export function DeckEditor({ state, actions, toast }: Props) {
   const isLobbyDeck = state.selectedDeckId === deck.id;
 
   return (
-    <div className="editor">
+    <div className="editor dk">
       <CardDetail card={selected} />
 
       <main className="deck-col">
-        <div className="deck-bar">
-          <label className="deck-select">
-            <span className="sr-only">편집할 덱</span>
-            <select value={deck.id} onChange={(e) => setActiveId(e.target.value)}>
-              {state.decks.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="deck-bar ed-head">
+          <button type="button" className="dl-back" onClick={onBack}>
+            ← 덱 목록
+          </button>
+          <button
+            type="button"
+            className="ed-name"
+            title="눌러서 이름 바꾸기"
+            onClick={() => {
+              setNameDraft(deck.name);
+              setDialog('rename');
+            }}
+          >
+            {deck.name}
+            <span aria-hidden="true">✎</span>
+          </button>
+          <span className={validation.ok ? 'ed-state ok' : 'ed-state bad'}>{validation.ok ? '대전 가능' : `고칠 곳 ${validation.issues.length}개`}</span>
           <div className="deck-actions">
-            <button type="button" className="btn" onClick={() => setActiveId(actions.createDeck('새 덱'))}>
-              새 덱
+            <div className="seg" role="group" aria-label="정렬">
+              <span>정렬</span>
+              <button type="button" onClick={() => sortDeck('kind')}>종류별</button>
+              <button type="button" onClick={() => sortDeck('level')}>레벨별</button>
+              <button type="button" onClick={() => sortDeck('name')}>이름순</button>
+            </div>
+            <button type="button" className="dk-btn" onClick={() => setDialog('export')}>
+              덱 코드
             </button>
-            <button type="button" className="btn" onClick={() => setActiveId(actions.duplicateDeck(deck.id) ?? deck.id)}>
-              복제
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                setNameDraft(deck.name);
-                setDialog('rename');
-              }}
-            >
-              이름 변경
-            </button>
-            <button type="button" className="btn danger" onClick={() => setDialog('delete')}>
-              삭제
-            </button>
-          </div>
-        </div>
-
-        <div className="deck-bar sub">
-          <div className="seg" role="group" aria-label="정렬">
-            <span>정렬</span>
-            <button type="button" onClick={() => sortDeck('kind')}>종류별</button>
-            <button type="button" onClick={() => sortDeck('level')}>레벨별</button>
-            <button type="button" onClick={() => sortDeck('name')}>이름순</button>
-          </div>
-          <div className="deck-actions">
-            <button type="button" className="btn" onClick={() => setDialog('export')}>
-              덱 코드 내보내기
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                setImportText('');
-                setImportError('');
-                setDialog('import');
-              }}
-            >
-              덱 코드 불러오기
-            </button>
-            <button type="button" className={isLobbyDeck ? 'btn on' : 'btn primary'} disabled={isLobbyDeck} onClick={() => actions.selectDeck(deck.id)}>
-              {isLobbyDeck ? '대전에 쓰는 덱' : '대전에 쓸 덱으로 지정'}
+            <button type="button" className={isLobbyDeck ? 'dk-btn on' : 'dk-btn gold'} disabled={isLobbyDeck} onClick={() => actions.selectDeck(deck.id)}>
+              {isLobbyDeck ? '✓ 대전에 쓰는 덱' : '이 덱으로 대전'}
             </button>
           </div>
         </div>
