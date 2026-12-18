@@ -72,7 +72,7 @@ const cards = manifest.map((m) => {
   return card;
 });
 
-if (cards.length !== 40) errors.push(`카드 수 ${cards.length} (40이어야 함)`);
+if (cards.length !== 44) errors.push(`카드 수 ${cards.length} (44여야 함)`);
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

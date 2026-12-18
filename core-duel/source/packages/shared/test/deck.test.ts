@@ -116,7 +116,7 @@ describe('필터와 정렬', () => {
     expect(filterCards(cards, { kinds: ['link'] }).map((c) => c.name).sort()).toEqual(
       ['DH D 가위', 'DH D 고양이', '확격보 · 스카이블루 BA', '확격보 · 차몽'].sort(),
     );
-    expect(filterCards(cards, { kinds: ['tuner'] }).map((c) => c.name).sort()).toEqual(['바이오 코어 A', '스카이블루 · 확격보'].sort());
+    expect(filterCards(cards, { kinds: ['tuner'] }).map((c) => c.name).sort()).toEqual(['바이오 코어 A', '스카이블루 · 확격보', '스카이블루', '라우트', '벨'].sort());
     expect(filterCards(cards, { starMin: 12, starMax: 12 }).length).toBe(2);
     expect(filterCards(cards, { text: '메인 페이즈 2를 스킵' }).map((c) => c.name)).toEqual(['확격보 · 스카이블루 B']);
     expect(filterCards(cards, { atkMin: 3000 }).map((c) => c.name).sort()).toEqual(

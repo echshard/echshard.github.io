@@ -9,7 +9,7 @@ export const ARCHETYPES = {
   HGB: { code: 0xc31, label: '확격보' },
 };
 
-export const THEMES = { BS: 'BS', DH: 'DH', HGB: '확격보' };
+export const THEMES = { BS: 'BS', DH: 'DH', HGB: '확격보', GEN: '공용' };
 
 export const manifest = [
   // ───── BS ─────
@@ -57,4 +57,10 @@ export const manifest = [
   { id: 100313, theme: 'HGB', name: 324, archetypes: ['HGB'], types: ['monster', 'effect', 'synchro', 'pendulum'], level: 6, atk: 300, def: 2200, scale: 10, materials: 326, pendulum: [329, 330], monster: [332, 337] },
   { id: 100314, theme: 'HGB', name: 339, archetypes: ['HGB'], types: ['monster', 'effect', 'synchro', 'pendulum'], level: 12, atk: 1500, def: 3200, scale: 13, materials: 341, pendulum: [344, 346], monster: [348, 352] },
   { id: 100315, theme: 'HGB', name: 354, archetypes: ['HGB'], types: ['monster', 'effect', 'xyz'], rank: 9, atk: 3200, def: 1500, materials: 356, monster: [358, 365] },
+
+  // ───── 공용 (패 트랩) ─────
+  { id: 100401, theme: 'GEN', name: 369, archetypes: [], types: ['monster', 'effect', 'tuner'], level: 3, atk: 0, def: 1800, monster: [372, 376] },
+  { id: 100402, theme: 'GEN', name: 378, archetypes: [], types: ['monster', 'effect'], level: 1, atk: 0, def: 0, monster: [381, 382] },
+  { id: 100403, theme: 'GEN', name: 384, archetypes: [], types: ['monster', 'effect', 'tuner'], level: 1, atk: 0, def: 0, monster: [387, 387] },
+  { id: 100404, theme: 'GEN', name: 389, archetypes: [], types: ['monster', 'effect', 'tuner'], level: 3, atk: 0, def: 1800, monster: [392, 396] },
 ];

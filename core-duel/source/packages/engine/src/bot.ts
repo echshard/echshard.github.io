@@ -147,6 +147,8 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
           else if (n === N.escape && d.includes('②')) s = 50;
           else if (n === N.escape) s = -1; // 탈출 ①은 메인 페이즈에 직접
           else if (n === N.rout && d.includes('③')) s = oppActing ? 80 : -1;
+          else if (n === '플라워캣') s = myTurn ? -1 : 85; // 상대가 덱에서 패에 넣은 직후
+          else if (n === '라우트' || n === '스카이블루' || n === '벨') s = oppActing ? 88 : -1;
           else if (myTurn || lastLink) s = 40; // 자신의 유발 효과(서치, 소생 등). 상대 턴의 빈 타이밍에는 쓰지 않는다
           if (s > 0 && s < 80 && lowDeck && /덱/.test(d)) s = -1;
           return { o, s };

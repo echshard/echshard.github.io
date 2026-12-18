@@ -9,9 +9,9 @@ const source = readFileSync(join(__dirname, '../../cards/source/orika.txt'), 'ut
 const get = (n: string) => cards.find((c) => c.name === n)!;
 
 describe('카드 데이터', () => {
-  it('40장, 메인 29 / 엑스트라 11', () => {
-    expect(cards).toHaveLength(40);
-    expect(cards.filter((c) => !isExtraDeckCard(c))).toHaveLength(29);
+  it('44장, 메인 33 / 엑스트라 11 (공용 패 트랩 4장 포함)', () => {
+    expect(cards).toHaveLength(44);
+    expect(cards.filter((c) => !isExtraDeckCard(c))).toHaveLength(33);
     expect(cards.filter(isExtraDeckCard)).toHaveLength(11);
   });
 
