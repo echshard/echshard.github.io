@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { validateDeck } from '@core-duel/shared';
-import { BANLIST, CARDS_BY_ID, CPU_DECK } from '../data';
+import { BANLIST, CARDS_BY_ID, CPU_DECK_LIST } from '../data';
 import type { AppState } from '../store';
 
 export interface LocalStart {
@@ -10,6 +10,7 @@ export interface LocalStart {
   hide: boolean;
   /** CPU 대전: CPU가 맡는 자리 */
   cpu?: 0 | 1;
+  cpuLevel?: 'easy' | 'normal' | 'hard';
 }
 
 /** 한 화면에서 둘이 번갈아 하는 대전 준비 */
@@ -99,8 +100,10 @@ export function LocalSetup({ state, onStart, busy }: { state: AppState; onStart:
 export function CpuSetup({ state, onStart, busy, myName }: { state: AppState; onStart: (s: LocalStart) => void; busy: boolean; myName: string }) {
   const valid = state.decks.filter((d) => validateDeck(d, CARDS_BY_ID, BANLIST).ok);
   const [mine, setMine] = useState(valid.find((d) => d.id === state.selectedDeckId)?.id ?? valid[0]?.id ?? '');
-  const [cpuDeck, setCpuDeck] = useState('builtin');
+  const [cpuDeck, setCpuDeck] = useState(() => localStorage.getItem('core-duel.cpuDeck') ?? 'cpu:확격보');
+  const [level, setLevel] = useState<'easy' | 'normal' | 'hard'>(() => (localStorage.getItem('core-duel.cpuLevel') as 'easy' | 'normal' | 'hard') ?? 'normal');
   const [who, setWho] = useState<'random' | 'me' | 'cpu'>('random');
+  const builtin = CPU_DECK_LIST.find((d) => `cpu:${d.theme}` === cpuDeck);
 
   if (valid.length === 0)
     return (
@@ -113,7 +116,7 @@ export function CpuSetup({ state, onStart, busy, myName }: { state: AppState; on
   return (
     <section className="lobby-local" aria-labelledby="cpu-title">
       <h2 id="cpu-title">CPU 대전</h2>
-      <p className="muted">컴퓨터가 상대합니다. 기본 상대는 Claude가 짠 확격보 덱으로, 스카이블루 · 확격보와 라우트로 BA까지 전개하고 상대 차례에는 무효로 방해합니다.</p>
+      <p className="muted">컴퓨터가 상대합니다. 테마별로 Claude가 짠 덱이 있고, 내 덱 중 하나를 CPU에게 줄 수도 있습니다.</p>
       <div className="local-grid">
         <label className="field-row">
           <span>내 덱</span>
@@ -128,7 +131,11 @@ export function CpuSetup({ state, onStart, busy, myName }: { state: AppState; on
         <label className="field-row">
           <span>CPU 덱</span>
           <select value={cpuDeck} onChange={(e) => setCpuDeck(e.target.value)}>
-            <option value="builtin">{CPU_DECK.name} (기본)</option>
+            {CPU_DECK_LIST.map((d) => (
+              <option key={d.theme} value={`cpu:${d.theme}`}>
+                {d.name}
+              </option>
+            ))}
             {valid.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
@@ -137,6 +144,22 @@ export function CpuSetup({ state, onStart, busy, myName }: { state: AppState; on
           </select>
         </label>
       </div>
+      {builtin && <p className="cpu-blurb">{builtin.blurb}</p>}
+      <fieldset>
+        <legend>난이도</legend>
+        {(
+          [
+            ['easy', '쉬움', '정해 둔 콤보 없이 두고, 방해하지 않습니다'],
+            ['normal', '보통', '콤보로 전개하고 무효로 막지만, 패 트랩은 쓰지 않습니다'],
+            ['hard', '어려움', '전개와 방해를 모두 하고, 패 트랩까지 씁니다'],
+          ] as const
+        ).map(([v, l, d]) => (
+          <label key={v} className="radio" title={d}>
+            <input type="radio" name="cpu-level" checked={level === v} onChange={() => setLevel(v)} />
+            {l} <small className="muted">{d}</small>
+          </label>
+        ))}
+      </fieldset>
       <fieldset>
         <legend>선공</legend>
         {(
@@ -158,8 +181,14 @@ export function CpuSetup({ state, onStart, busy, myName }: { state: AppState; on
         disabled={busy || !mine}
         onClick={() => {
           const a = state.decks.find((d) => d.id === mine)!;
-          const b = cpuDeck === 'builtin' ? CPU_DECK : state.decks.find((d) => d.id === cpuDeck)!;
-          onStart({ decks: [a, b], names: [myName, 'Claude'], first: who === 'random' ? 'random' : who === 'me' ? 0 : 1, hide: false, cpu: 1 });
+          const b = builtin ?? state.decks.find((d) => d.id === cpuDeck) ?? CPU_DECK_LIST[0];
+          try {
+            localStorage.setItem('core-duel.cpuDeck', cpuDeck);
+            localStorage.setItem('core-duel.cpuLevel', level);
+          } catch {
+            /* 저장 못 해도 진행 */
+          }
+          onStart({ decks: [a, b], names: [myName, 'Claude'], first: who === 'random' ? 'random' : who === 'me' ? 0 : 1, hide: false, cpu: 1, cpuLevel: level });
         }}
       >
         {busy ? '엔진 불러오는 중…' : '대전 시작'}

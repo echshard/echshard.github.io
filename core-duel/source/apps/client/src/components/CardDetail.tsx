@@ -12,7 +12,7 @@ function TextBlock({ title, text }: { title?: string; text: string }) {
   );
 }
 
-export function CardDetail({ card, actions }: { card: Card | null; actions?: ReactNode }) {
+export function CardDetail({ card, actions, note }: { card: Card | null; actions?: ReactNode; note?: string | null }) {
   const bosses = useBosses();
   const [live, setLive] = useState(false);
   const boss = card ? bosses?.get(card.id) : undefined;
@@ -34,6 +34,7 @@ export function CardDetail({ card, actions }: { card: Card | null; actions?: Rea
       )}
       {boss && live && <LiveViewer boss={boss} name={card.name} onClose={() => setLive(false)} />}
       <div className="detail-body">
+        {note && <p className="treated now">{note}</p>}
         {card.treatedAsNote && <p className="treated">{card.treatedAsNote}</p>}
         {card.materials && <TextBlock title={card.materials.includes('소재') ? undefined : '소재'} text={card.materials} />}
         {t.pendulum && <TextBlock title="펜듈럼 효과" text={t.pendulum} />}

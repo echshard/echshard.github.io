@@ -778,3 +778,74 @@ button.pile:hover .pile-slot { transform: translateY(-2px); }
 .opp-hand { position: relative; z-index: 3; align-items: flex-start; padding-top: 0; margin-top: calc(var(--hw) * -0.72); pointer-events: auto; }
 .opp-slot { margin: 0 calc(var(--hw) * -0.04); transform: rotate(calc(var(--i) * -2.2deg)) translateY(calc(var(--i) * var(--i) * -1.6px)); transform-origin: 50% -60%; }
 .opp-slot .pc { --w: var(--hw); margin: 0; }
+
+/* 효과로 카드명이 바뀐 카드: 위쪽에 지금 이름 */
+.pc-alias { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); z-index: 4; max-width: 140%; padding: 1px 6px; border-radius: 99px; background: var(--gold); color: #2b1d02; font-size: clamp(9px, calc(var(--w) * 0.13), 12px); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.pc.def .pc-alias { transform: translateX(-50%) rotate(-90deg); }
+
+/* ───────── 휴대폰 화면 ─────────
+   세로: 왼쪽 패널을 없애고 필드를 화면 너비에 맞춘다. 카드 정보와 기록은 아래에서 올라오는 창으로.
+   가로(낮은 화면): 같은 창 구조에 높이 기준 크기. */
+.m-bar, .m-close, .m-scrim { display: none; }
+@media (max-width: 760px), (max-height: 520px) {
+  body:has(.duel) { min-width: 0; }
+  .app:has(.duel) { height: 100dvh; }
+  .duel {
+    grid-template-columns: minmax(0, 1fr);
+    --cw: clamp(26px, min(calc((100vw - 14px) / 12.6), 6.4vh), 64px);
+    --hw: clamp(46px, calc(var(--cw) * 1.55), 84px);
+  }
+  .duel-left {
+    display: none;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+    max-height: 78vh; border-right: 0; border-top: 1px solid #2b4a66;
+    border-radius: 16px 16px 0 0; box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.6);
+    animation: sheetUp 0.2s ease-out;
+  }
+  .duel-left.open { display: flex; }
+  .duel-left .card-frame { width: min(46vw, 200px); }
+  .duel-left .detail { padding: 14px 14px 8px; }
+  .duel-log { position: static; height: auto; max-height: 34vh; box-shadow: none; order: 2; }
+  .left-foot { order: 3; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .m-close { display: grid; place-items: center; position: absolute; right: 10px; top: 10px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #1a2c40; color: var(--tx); font-size: 15px; }
+  .m-scrim { display: block; position: fixed; inset: 0; z-index: 69; background: rgba(0, 0, 0, 0.5); }
+  .m-bar { display: flex; gap: 6px; position: absolute; left: 8px; top: 8px; z-index: 9; }
+  .m-btn { border: 0; border-radius: 8px; height: 30px; padding: 0 10px; background: rgba(20, 36, 54, 0.92); color: var(--tx); font-size: 12.5px; font-weight: 700; box-shadow: inset 0 0 0 1px #2a4562; }
+  .is-replay .m-bar { top: 64px; }
+
+  .arena { grid-template-rows: calc(var(--cw) * 1.9) minmax(0, 1fr) calc(var(--hw) * 1.25); }
+  .opp-hand { margin-top: calc(var(--hw) * -0.5); }
+  .board-wrap { padding: 0 4px; perspective: 1600px; }
+  .board { transform: rotateX(14deg); border-radius: 10px; }
+  .my-hand { margin-bottom: calc(var(--hw) * -0.3); }
+  .hand-slot:hover, .hand-slot:focus-within { transform: translateY(calc(var(--hw) * -0.28)) scale(1.08); }
+
+  .plate { min-width: 0; padding: 5px 10px 7px; gap: 1px 8px; border-radius: 8px; }
+  .plate-me { left: 8px; bottom: calc(var(--hw) * 1.05 + 8px); }
+  .plate-opp { right: 8px; top: 8px; }
+  .plate-name { font-size: 11px; max-width: 80px; }
+  .plate-lp { font-size: 20px; }
+  .plate-lp small { font-size: 9.5px; margin-right: 3px; }
+  .float { font-size: 18px; }
+
+  .phase-dock { right: 8px; bottom: calc(var(--hw) * 1.05 + 8px); gap: 6px; }
+  .phase-btn { transform: scale(0.72); transform-origin: 100% 100%; }
+  .phase-menu { font-size: 13px; }
+
+  .prompt-bar { bottom: calc(var(--hw) * 1.05 + 70px); max-width: 94%; font-size: 12.5px; padding: 8px 10px; }
+  .dock, .dock-extra { min-width: 0; width: 94%; max-width: 94%; bottom: calc(var(--hw) * 1.05 + 70px); padding: 10px; }
+  .side-panel { width: min(72vw, 260px); }
+  .chain-rail { display: none; }
+  .replay-bar { top: 8px; flex-wrap: wrap; justify-content: center; width: calc(100vw - 16px); gap: 6px; padding: 6px 8px; }
+  .replay-bar .rb-prog { width: 90px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  /* 가로로 눕힌 휴대폰 */
+  .duel { --cw: clamp(20px, min(calc((100vw - 14px) / 13), 5.9vh), 60px); --hw: clamp(40px, 13vh, 72px); }
+  .arena { grid-template-rows: calc(var(--cw) * 0.6) minmax(0, 1fr) calc(var(--hw) * 0.9); }
+  .my-hand { margin-bottom: calc(var(--hw) * -0.45); }
+  .plate-me { bottom: 8px; }
+  .phase-dock { bottom: 8px; }
+  .prompt-bar, .dock, .dock-extra { bottom: calc(var(--hw) * 1.1); width: auto; max-width: 70%; }
+}
+@keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } }

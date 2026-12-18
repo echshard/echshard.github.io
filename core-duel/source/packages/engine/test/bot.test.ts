@@ -23,7 +23,8 @@ function botTurn(d: Duel, seat: Seat, trace = false) {
     const ans = botAnswer({ prompt: p, view: d.s.buildView(seat), cards: CARDS, mem });
     if (trace) console.log(p.kind, p.hint ?? '', JSON.stringify(ans).slice(0, 80));
     // 메인 페이즈가 끝나면 멈춘다
-    if (p.kind === 'idle' && 'phase' in ans) break;
+    if (p.kind === 'idle' && 'phase' in ans) { if (trace) console.log('IDLE', JSON.stringify(p.actions.map((a) => a.act + ':' + a.card.code + ':' + (a.card.desc ?? '')))); break; }
+    if (trace && p.kind === 'idle' && 'i' in ans) console.log('  ->', JSON.stringify(p.actions.find((a) => a.i === ans.i)?.card.code), p.actions.find((a) => a.i === ans.i)?.act, p.actions.find((a) => a.i === ans.i)?.card.desc ?? '');
     const err = d.s.respond(seat, ans, p.id);
     if (err && trace) console.log('ERR', err);
   }
@@ -55,3 +56,26 @@ test('봇: 스카이블루 · 확격보 한 장으로 B까지 간다', async () 
   expect(m.some((n) => n === '확격보 · 스카이블루 B' || n === '확격보 · 스카이블루 A')).toBe(true);
 });
 void id;
+
+test('봇: 바이오 코어 A 한 장으로 스카이블루 • BC 의식 소환까지', async () => {
+  const d = await duel(
+    { hand: ['바이오 코어 A'], deck: ['바이오 코어 D', '바이오 코어 H', '스카이블루 • BC', '스카이블루 • BS', ...Array(15).fill(F)], extra: ['BS 벨', '바이오 코어 ADH'] },
+    { deck: Array(20).fill(F) },
+    { first: 0 },
+  );
+  botTurn(d, 0, !!process.env.BOT_TRACE);
+  expect(d.s.errors.filter((e) => !e.includes('c0.lua'))).toEqual([]);
+  expect(d.names(0, 'mzone')).toContain('스카이블루 • BC');
+});
+
+test('봇: DH 스카이블루 · DH 시작으로 마인화 융합까지', async () => {
+  const d = await duel(
+    { hand: ['스카이블루 · DH', '플라워캣 · DH', '레밍턴 · DH'], deck: ['DH 차덕', '마인화', 'DH 시은', 'DH 시은', ...Array(10).fill('확격보 - 격리')], extra: ['DH D 가위', '버그의 마인', '가위의 마인'] },
+    { deck: Array(20).fill(F) },
+    { first: 0 },
+  );
+  botTurn(d, 0, !!process.env.BOT_TRACE);
+  expect(d.s.errors.filter((e) => !e.includes('c0.lua'))).toEqual([]);
+  const m = d.names(0, 'mzone');
+  expect(m.some((n) => n === '버그의 마인' || n === '가위의 마인' || n === 'DH D 가위')).toBe(true);
+});

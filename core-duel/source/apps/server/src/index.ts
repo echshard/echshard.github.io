@@ -127,6 +127,11 @@ const server = createServer(async (req, res) => {
         return json(res, 200, { ok: true });
       }
       if (url === '/api/matches') return json(res, 200, { matches: db.recentMatches(user.id) });
+      const rm = /^\/api\/matches\/(\d+)\/replay$/.exec(url);
+      if (rm) {
+        const r = db.matchReplay(Number(rm[1]), user.id);
+        return r ? json(res, 200, r) : json(res, 404, { error: '리플레이가 없습니다.' });
+      }
       return json(res, 404, { error: '없는 주소입니다.' });
     }
     if (serveStatic(req, res)) return;

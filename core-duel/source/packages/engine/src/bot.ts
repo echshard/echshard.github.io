@@ -3,7 +3,11 @@
 import type { Card } from '@core-duel/shared';
 import { LOC, POS, type Answer, type CardRef, type CardView, type DuelView, type Prompt, type PromptCard, type Seat } from './protocol';
 
+export type BotLevel = 'easy' | 'normal' | 'hard';
+
 export interface BotMemory {
+  /** 쉬움: 콤보·방해 없이 / 보통: 콤보는 하지만 패 트랩은 안 씀 / 어려움: 전부 */
+  level: BotLevel;
   /** 같은 선택지를 몇 번째 대답하는지 (엔진이 거절하면 늘어난다) */
   lastPromptId: number;
   attempt: number;
@@ -15,8 +19,8 @@ export interface BotMemory {
   lastAct: string;
 }
 
-export function newBotMemory(): BotMemory {
-  return { lastPromptId: -1, attempt: 0, turn: -1, used: new Map(), lastCode: 0, lastAct: '' };
+export function newBotMemory(level: BotLevel = 'hard'): BotMemory {
+  return { level, lastPromptId: -1, attempt: 0, turn: -1, used: new Map(), lastCode: 0, lastAct: '' };
 }
 
 const N = {
@@ -35,6 +39,34 @@ const N = {
   chamong: '확격보 · 차몽',
   BA: '확격보 · 스카이블루 BA',
 };
+/** BS */
+const S = {
+  sky: '스카이블루 • BS',
+  cat: '플라워캣 • BS',
+  rout: 'BS 라우트',
+  BC: '스카이블루 • BC',
+  bell: 'BS 벨',
+  ADH: '바이오 코어 ADH',
+  A: '바이오 코어 A',
+  D: '바이오 코어 D',
+  H: '바이오 코어 H',
+  planning: 'BS 플래닝',
+};
+/** DH */
+const D = {
+  sky: '스카이블루 · DH',
+  cat: '플라워캣 · DH',
+  rem: '레밍턴 · DH',
+  chaduk: 'DH 차덕',
+  sieun: 'DH 시은',
+  cat2: 'DH D 고양이',
+  scissors: 'DH D 가위',
+  fuse: '마인화',
+  bug: '버그의 마인',
+  sciMa: '가위의 마인',
+};
+/** 공용 패 트랩 (어려움에서만) */
+const HANDTRAPS = ['스카이블루', '플라워캣', '라우트', '벨'];
 
 /** 소환할 때 소재로 먼저 고를 카드 */
 const MATERIALS: Record<string, string[]> = {
@@ -43,6 +75,11 @@ const MATERIALS: Record<string, string[]> = {
   [N.B]: [N.cat, N.rout, N.kiya, N.sky],
   [N.chamong]: [N.kiya, N.rout, N.sky, N.cat],
   [N.BA]: [N.chamong, N.A, N.B, N.kiya, N.rout, N.sky, N.cat],
+  [S.bell]: [S.A, S.H, S.D, S.sky, S.cat, S.rout],
+  [S.ADH]: [S.A, S.D, S.H, S.bell],
+  [D.scissors]: [D.cat, D.sky, D.chaduk, D.rem],
+  [D.cat2]: [D.cat, D.sky, D.chaduk],
+  [D.fuse]: [D.chaduk, D.sieun, D.sky, D.cat, D.scissors, D.rem],
 };
 
 /** 지금 고른 효과 다음의 "특수 소환할 카드" 선택에서 먼저 고를 카드 */
@@ -51,7 +88,26 @@ const SUMMON_PICK: Record<string, string[]> = {
   [N.B]: [N.rout, N.sky, N.kiya, N.cat],
   [N.sky]: [N.kiya, N.cat, N.rout],
   [N.secure]: [N.kiya, N.rout, N.cat, N.sky],
-  default: [N.rout, N.cat, N.kiya, N.sky],
+  [S.D]: [S.H, S.A, S.D],
+  [S.ADH]: [S.BC],
+  [S.cat]: [S.sky, S.rout, S.A],
+  [D.fuse]: [D.bug, D.sciMa],
+  [D.scissors]: [D.sieun, D.rem, D.cat, D.chaduk],
+  [D.bug]: [D.sieun, D.rem, D.cat],
+  [D.sciMa]: [D.rem, D.sieun, D.cat, D.sky],
+  default: [N.rout, N.cat, N.kiya, N.sky, S.A, S.H, S.D, D.rem, D.sieun],
+};
+
+/** 서치할 때 고를 카드 (발동한 카드별) */
+const SEARCH_PICK: Record<string, string[]> = {
+  [S.A]: [S.D, S.H, S.sky, S.cat],
+  [S.bell]: [S.BC, S.D, S.H, S.A],
+  [S.cat]: [S.A, S.D, S.H, S.planning],
+  [S.sky]: [S.cat, S.rout, S.BC, S.planning],
+  [S.rout]: [S.A, S.D, S.cat],
+  [D.sky]: [D.chaduk, D.sieun, D.rem, D.cat],
+  [D.chaduk]: [D.fuse],
+  [D.sieun]: [D.fuse],
 };
 
 export interface BotInput {
@@ -72,6 +128,7 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
   mem.lastPromptId = p.id;
   // 같은 선택지에서 계속 거절되면 가장 소극적으로 빠져나간다
   if (mem.attempt >= 3) return passive(p, mem.attempt);
+  const level = mem.level ?? 'hard';
 
   const name = (code: number) => cards.get(code)?.name ?? '';
   const cardOf = (code: number) => cards.get(code);
@@ -95,7 +152,11 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
   const value = (c: PromptCard): number => {
     const n = name(c.code);
     const v = fieldView(c.ref);
-    const base: Record<string, number> = { [N.BA]: 100, [N.A]: 90, [N.B]: 90, [N.chamong]: 60, [N.chaduk]: 55, [N.kiya]: 35, [N.cat]: 30, [N.sky]: 40, [N.rout]: 20 };
+    const base: Record<string, number> = {
+      [N.BA]: 100, [N.A]: 90, [N.B]: 90, [N.chamong]: 60, [N.chaduk]: 55, [N.kiya]: 35, [N.cat]: 30, [N.sky]: 40, [N.rout]: 20,
+      [S.BC]: 100, [S.ADH]: 70, [S.bell]: 55, [S.A]: 50, [S.D]: 45, [S.H]: 40,
+      [D.bug]: 95, [D.sciMa]: 90, [D.scissors]: 65, [D.fuse]: 60, [D.chaduk]: 50, [D.sieun]: 45, [D.rem]: 42, [D.cat]: 38, [D.sky]: 36,
+    };
     let s = base[n] ?? (cardOf(c.code)?.types.includes('monster') ? 30 + atkOf(v) / 200 : 25);
     if (n === N.rout && v?.level === 1) s = 5;
     if (c.ref.l & (LOC.SZONE | LOC.PZONE)) s = Math.min(s, 15);
@@ -141,14 +202,16 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
           const n = name(o.card.code);
           const d = o.card.desc ?? '';
           let s = -1;
-          if (/무효/.test(d)) s = oppActing ? 90 : -1;
+          if (HANDTRAPS.includes(n) && level !== 'hard') s = -1;
+          else if (/무효/.test(d)) s = oppActing && level !== 'easy' ? 90 : -1;
           else if (n === N.isolate) s = oppActing || (!myTurn && theirs.mzone.some(Boolean)) ? 60 : -1;
           else if (n === N.protect) s = !myTurn && view.phase >= 0x08 && view.phase <= 0x80 ? 70 : -1;
           else if (n === N.escape && d.includes('②')) s = 50;
           else if (n === N.escape) s = -1; // 탈출 ①은 메인 페이즈에 직접
           else if (n === N.rout && d.includes('③')) s = oppActing ? 80 : -1;
-          else if (n === '플라워캣') s = myTurn ? -1 : 85; // 상대가 덱에서 패에 넣은 직후
-          else if (n === '라우트' || n === '스카이블루' || n === '벨') s = oppActing ? 88 : -1;
+          else if (n === '플라워캣') s = myTurn || level !== 'hard' ? -1 : 85; // 상대가 덱에서 패에 넣은 직후
+          else if (n === '라우트' || n === '스카이블루' || n === '벨') s = oppActing && level === 'hard' ? 88 : -1;
+          else if (level === 'easy' && !myTurn) s = -1;
           else if (myTurn || lastLink) s = 40; // 자신의 유발 효과(서치, 소생 등). 상대 턴의 빈 타이밍에는 쓰지 않는다
           if (s > 0 && s < 80 && lowDeck && /덱/.test(d)) s = -1;
           return { o, s };
@@ -175,7 +238,9 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
       return { kind: 'select', picks: chooseCards(p.cards, p.min, p.max, p.hint ?? '') };
     case 'unselect': {
       const hint = p.hint ?? '';
-      if (p.canFinish && (p.select.length === 0 || hint.includes('소재') === false && p.unselect.length >= p.min)) return { kind: 'unselect', i: null };
+      // 손해 보는 선택(파괴·제외·릴리스 등 내 카드)은 최소한, 이득(소생·장착 등)은 최대한
+      const costly = /파괴|제외|릴리스|버릴|묘지로|되돌릴/.test(hint) && p.select.every((c) => c.ref.c === me);
+      if (p.canFinish && (p.select.length === 0 || (!hint.includes('소재') && (costly ? p.unselect.length >= p.min : p.unselect.length >= p.max)))) return { kind: 'unselect', i: null };
       const order = rankCards(p.select, hint);
       if (!order.length) return { kind: 'unselect', i: null };
       // 소재 고르기: 정해 둔 소재가 다 들어가면 끝낸다
@@ -222,7 +287,42 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
     const hgbInGrave = mine.grave.filter((c) => (cardOf(c.code)?.archetypes as string[] | undefined)?.includes('HGB') && cardOf(c.code)?.types.includes('monster')).length;
     const level9 = mine.mzone.filter((c) => c && c.level === 9 && name(c.code) !== N.chaduk).length;
 
-    // 1) 확격보 두 장 BA 루트 (할 수 있는 것부터 순서대로)
+    // 쉬움: 정해 둔 순서 없이 그때그때
+    if (level === 'easy') {
+      const pool = acts.filter((a) => a.act !== 'sset' && a.act !== 'mset' && a.act !== 'repos');
+      if (!pool.length || Math.random() < 0.25) return null;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    const oppHasCards = theirs.mzone.some(Boolean) || theirs.szone.some(Boolean);
+    // 1) BS: 바이오 코어 A → D → H → 벨 → ADH → BC
+    const bs = [
+      !inHand(S.A) && !onField(S.A) && find('activate', S.cat, '펜듈럼 존'),
+      find('activate', S.cat, '펜듈럼:'),
+      find('spsummon', S.A),
+      find('summon', S.D),
+      onField(S.D) && find('activate', S.D, '②'),
+      !onField(S.D) && !inHand(S.D) && find('summon', S.sky),
+      onField(S.A) && find('spsummon', S.bell),
+      find('spsummon', S.ADH),
+      inHand(S.BC) && find('activate', S.ADH, '①'),
+      find('activate', S.sky, '②'),
+      find('spsummon', S.rout),
+      find('activate', S.rout, '②'),
+    ].find((x) => !!x);
+    if (bs) return bs;
+    // 2) DH: 스카이블루 · DH → 플라워캣 → 레밍턴 → D 가위 → 마인화
+    const dh = [
+      find('summon', D.sky),
+      find('activate', D.cat, '①'),
+      find('activate', D.rem, '①'),
+      mine.mzone.filter((c) => c && (cardOf(c.code)?.archetypes as string[] | undefined)?.includes('DH')).length >= 2 && find('spsummon', D.scissors),
+      find('activate', D.fuse),
+      oppHasCards && find('activate', D.sieun, '①'),
+      find('activate', D.bug, '②'),
+      oppHasCards && find('activate', D.sciMa, '②'),
+    ].find((x) => !!x);
+    if (dh) return dh;
+    // 3) 확격보 두 장 BA 루트 (할 수 있는 것부터 순서대로)
     const plan = [
       find('summon', N.rout),
       !onField(N.sky) && find('activate', N.sky, '펜듈럼 존'),
@@ -254,6 +354,9 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
           if (n === N.isolate || n === N.protect) s = -1; // 상대 차례용
           else if (n === N.escape) s = -1;
           else if (n === N.kiya) s = theirs.mzone.some(Boolean) || theirs.szone.some(Boolean) ? 20 : -1;
+          else if (/펜듈럼 존에 발동/.test(a.card.desc ?? '')) s = n === S.BC ? -1 : 5; // 의식 몬스터는 패에 남긴다
+          // 상대 필드가 비어 있으면 파괴·제외 효과는 내 카드에 쓰게 되므로 아낀다
+          else if (/제외|파괴/.test(a.card.desc ?? '') && !theirs.mzone.some(Boolean) && !theirs.szone.some(Boolean)) s = -1;
           else s = 30;
         } else if (a.act === 'spsummon') {
           const fromExtra = !!(a.card.ref.l & LOC.EXTRA);
@@ -306,16 +409,26 @@ export function botAnswer({ prompt: p, view, cards, mem }: BotInput): Answer {
         return kb - ka || atkOf(fb) - atkOf(fa);
       });
     }
+    if (/장착/.test(hint)) {
+      const want = [S.A, S.D, S.H];
+      const score = (k: number) => {
+        const i = want.indexOf(name(list[k].code));
+        return i >= 0 ? i : 50;
+      };
+      return idx.sort((a, b) => score(a) - score(b));
+    }
     if (hint.includes('소재')) {
       const pref = MATERIALS[name(mem.lastCode)] ?? [];
+      // 융합 소재는 묘지 → 패 → 필드 순으로 아낀다
+      const where = (k: number) => (/융합/.test(hint) ? (list[k].ref.l & LOC.GRAVE ? 0 : list[k].ref.l & LOC.HAND ? 20 : 40) : 0);
       const score = (k: number) => {
         const i = pref.indexOf(name(list[k].code));
-        return i >= 0 ? i : 50 + value(list[k]);
+        return where(k) + (i >= 0 ? i : 50 + value(list[k]));
       };
       return idx.sort((a, b) => score(a) - score(b));
     }
     if (/패에 넣을/.test(hint)) {
-      const want = searchWants();
+      const want = [...(SEARCH_PICK[name(mem.lastCode)] ?? []), ...searchWants()];
       const score = (k: number) => {
         const i = want.indexOf(name(list[k].code));
         return i >= 0 ? i : 50;

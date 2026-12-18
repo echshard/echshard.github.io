@@ -63,8 +63,8 @@ export interface CardView {
   overlays?: number[];
   /** 장착 대상 */
   equipTo?: CardRef | null;
-  /** 이 카드 이름이 원래 카드와 다를 때 원래 코드 */
-  originalCode?: number;
+  /** 효과로 카드명이 바뀌었을 때, 지금 취급하는 카드의 코드 (code는 그대로 원래 카드) */
+  nameAs?: number;
   /** 효과가 무효인 상태 (필드만) */
   disabled?: boolean;
 }

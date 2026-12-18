@@ -6,6 +6,7 @@ import { CardDetail } from '../components/CardDetail';
 import { LinkMarkers } from '../components/CardFrame';
 import { type Boss, LiveArt, preloadBossArt, useBosses } from '../components/LiveArt';
 import type { DuelController } from './controller';
+import { sfx } from '../audio';
 import './duel.css';
 
 export type AnimSpeed = 'normal' | 'fast' | 'off';
@@ -182,6 +183,7 @@ function Piece({
       onFocus={onHover}
       aria-label={card ? `${card.name}${down ? ' (뒷면)' : ''}${view.disabled ? ' (무효)' : ''}` : '뒷면 카드'}
     >
+      {view.nameAs && !down && <span className="pc-alias">{nameOf(view.nameAs)}</span>}
       {art && !down ? (
         <span className="pc-face pc-fullart" style={{ backgroundImage: `url(${art})` }}>
           {stat !== null && stat !== undefined && (statCls || size === 'md') && <span className={`pc-stat pill${statCls}`}>{stat}</span>}
@@ -252,6 +254,8 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
   const [lunge, setLunge] = useState<{ id: number; key: string; code: number; x1: number; y1: number; x2: number; y2: number; w: number; def: boolean } | null>(null);
   const [phaseOpen, setPhaseOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  // 휴대폰: 카드 정보·기록 창을 열고 닫는다
+  const [infoOpen, setInfoOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
   const arenaRef = useRef<HTMLDivElement>(null);
   const queue = useRef<Fx[]>([]);
@@ -295,6 +299,19 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
     };
     const bossAfter: Fx[] = [];
     for (const ev of st.events) {
+      // 효과음 (연출을 꺼도 소리는 난다)
+      if (ev.t === 'summon') {
+        if (bosses?.has(ev.code) && ev.how !== 'flip') sfx.boss();
+        else if (ev.how === 'pendulum' || (ev.how === 'special' && isExtraType(cardOf(ev.code)))) sfx.xsummon();
+        else sfx.summon();
+      } else if (ev.t === 'activate') ev.n >= 2 ? sfx.chain(ev.n) : sfx.activate();
+      else if (ev.t === 'solving') sfx.resolve();
+      else if (ev.t === 'negated') sfx.negate();
+      else if (ev.t === 'attack') sfx.attack();
+      else if (ev.t === 'damage') sfx.damage(ev.amount);
+      else if (ev.t === 'recover') sfx.heal();
+      else if (ev.t === 'turn') sfx.turn(ev.seat === me);
+      else if (ev.t === 'phase') sfx.phase();
       if (ev.t === 'reveal') {
         setReveal(ev);
         const r = ev;
@@ -348,6 +365,15 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
     if (!playing.current && queue.current.length) playNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [st]);
+
+  // 승패 소리
+  const resultWinner = st?.result ? st.result.winner : undefined;
+  useEffect(() => {
+    if (resultWinner === undefined) return;
+    if (resultWinner === me || (s.mode === 'local' && resultWinner !== null)) sfx.win();
+    else sfx.lose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultWinner]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
@@ -449,6 +475,9 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
   }, [prompt]);
 
   if (!st) return <div className="duel-loading">듀얼을 준비하는 중…</div>;
+  // 효과로 카드명이 바뀐 카드(예: BC ③으로 장착)를 보고 있으면 그 사실을 알린다
+  const aliased = detail ? st.view.players.flatMap((pl) => [...pl.mzone, ...pl.szone]).find((c) => c && c.code === detail && c.nameAs) : null;
+  const detailNote = aliased?.nameAs ? `지금은 카드명이 「${nameOf(aliased.nameAs)}」로 취급됩니다.` : null;
 
   const opp = (1 - me) as Seat;
   const v = st.view;
@@ -654,15 +683,35 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
   const ringTotal = prompt && (prompt.kind === 'idle' || prompt.kind === 'battle') ? 90 : 30;
 
   return (
-    <div className="duel">
-      <aside className="duel-left">
+    <div className={`duel${s.mode === 'replay' ? ' is-replay' : ''}`}>
+      <div className="m-bar" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="m-btn" onClick={() => setInfoOpen(true)}>
+          카드 정보
+        </button>
+        <button
+          type="button"
+          className="m-btn"
+          onClick={() => {
+            setLogOpen(true);
+            setInfoOpen(true);
+          }}
+        >
+          기록
+        </button>
+      </div>
+      {infoOpen && <div className="m-scrim" onClick={() => setInfoOpen(false)} aria-hidden="true" />}
+      <aside className={`duel-left${infoOpen ? ' open' : ''}`}>
+        <button type="button" className="m-close" onClick={() => setInfoOpen(false)} aria-label="닫기">
+          ✕
+        </button>
         <div className="detail-wrap">
-          <CardDetail card={detail ? (cardOf(detail) ?? null) : null} />
+          <CardDetail card={detail ? (cardOf(detail) ?? null) : null} note={detailNote} />
         </div>
         <div className="left-foot">
           <button type="button" className="ghost" onClick={() => setLogOpen((x) => !x)} aria-expanded={logOpen}>
             {logOpen ? '기록 닫기' : '듀얼 기록'}
           </button>
+          {s.mode !== 'replay' && (
           <button
             type="button"
             className="ghost danger"
@@ -673,6 +722,7 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
           >
             항복
           </button>
+          )}
         </div>
         {logOpen && (
           <ol className="duel-log" ref={logRef} aria-label="듀얼 기록">

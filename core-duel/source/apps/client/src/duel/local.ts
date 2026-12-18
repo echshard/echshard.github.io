@@ -4,6 +4,7 @@ import type { Answer } from '@core-duel/engine/protocol';
 import wasmUrl from 'ocgcore-wasm/lib/ocgcore.sync.wasm?url';
 import { CARDS, CARDS_BY_ID } from '../data';
 import type { ControllerState, DuelController } from './controller';
+import { saveReplay } from '../replay/store';
 
 const lib = import.meta.glob('../../../../packages/engine/lua/lib/*.lua', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const cardLua = import.meta.glob('../../../../packages/cards/lua/*.lua', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -30,7 +31,17 @@ export interface LocalOptions {
   hide: boolean;
   /** CPU가 맡는 자리 (없으면 둘 다 사람) */
   cpu?: Seat;
+  cpuLevel?: 'easy' | 'normal' | 'hard';
+  /** 리플레이 재생용 (내부) */
+  setup?: [import('@core-duel/engine').SeatSetup, import('@core-duel/engine').SeatSetup];
+  replay?: import('@core-duel/engine').ReplayEntry[];
+  seed?: [bigint, bigint, bigint, bigint];
 }
+
+export async function getEngineCore() {
+  return getCore();
+}
+export const scriptReader = (name: string) => scripts.get(name.split('/').pop()!) ?? null;
 
 export async function createLocalDuel(opts: LocalOptions): Promise<DuelController> {
   const core = await getCore();
@@ -40,7 +51,8 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
     readScript: (name) => scripts.get(name.split('/').pop()!) ?? null,
     decks: opts.decks,
     // 개발용: localStorage 'core-duel.debugSetup'에 시작 필드(SeatSetup 2개)를 넣으면 그 상태로 시작
-    setup: debugSetup(),
+    setup: opts.setup ?? debugSetup(),
+    replay: opts.replay,
     firstSeat: opts.firstSeat,
     names: opts.names,
     onScriptError: (t) => console.warn('[script]', t),
@@ -52,7 +64,7 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
   session.start();
   const cpu = opts.cpu;
   const human: Seat = cpu === undefined ? 0 : ((1 - cpu) as Seat);
-  const mem = newBotMemory();
+  const mem = newBotMemory(opts.cpuLevel ?? 'normal');
   let botTimer = 0;
   let disposed = false;
 
@@ -62,8 +74,30 @@ export async function createLocalDuel(opts: LocalOptions): Promise<DuelControlle
   let error: string | null = null;
   let state: ControllerState;
 
+  let saved = false;
   const rebuild = () => {
     state = { mode: 'local', seat, names: opts.names, st: session.stateFor(seat), cover, error };
+    // 끝나면 리플레이로 저장 (한 번만)
+    if (session.ended && !saved) {
+      saved = true;
+      const r = session.duelResult;
+      saveReplay({
+        id: `r${Date.now()}`,
+        created: Date.now(),
+        mode: cpu !== undefined ? 'cpu' : 'local',
+        names: opts.names,
+        decks: opts.decks,
+        firstSeat: opts.firstSeat,
+        seed: session.seed.map(String),
+        setup: debugSetup(),
+        entries: session.responses.slice(),
+        viewSeat: human,
+        winner: r?.winner ?? null,
+        resultText: r?.text ?? '',
+        turns: session.buildView(0).turn,
+        cpuLevel: cpu !== undefined ? opts.cpuLevel ?? 'normal' : undefined,
+      });
+    }
     listeners.forEach((f) => f());
   };
   rebuild();

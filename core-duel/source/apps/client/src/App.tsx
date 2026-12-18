@@ -1,17 +1,22 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { setBgm, setVolumes, sfx } from "./audio";
 import { useAppState } from "./store";
 import { Lobby } from "./components/Lobby";
 import { DeckEditor } from "./components/DeckEditor";
 import { DeckList } from "./components/DeckList";
 import { Help } from "./components/Help";
 import { BanList } from "./components/BanList";
+import { Records } from "./components/Records";
+import { ReplayBar } from "./replay/ReplayBar";
+import type { ReplayApi } from "./replay/player";
+import type { ReplayRecord } from "./replay/store";
 import type { LocalStart } from "./components/LocalSetup";
 import type { DuelController } from "./duel/controller";
 import { DuelScreen } from "./duel/DuelScreen";
 import { OnlineProvider, useOnline } from "./online/OnlineContext";
 import { PreDuelOverlay } from "./online/OnlinePanel";
 
-type Screen = "lobby" | "decks" | "editor" | "help" | "ban" | "duel";
+type Screen = "lobby" | "decks" | "editor" | "help" | "ban" | "records" | "duel";
 
 export function App() {
   return (
@@ -57,6 +62,7 @@ function Shell() {
         chainMode: state.settings.chainMode,
         hide: s.hide,
         cpu: s.cpu,
+        cpuLevel: s.cpuLevel,
       });
       setDuel(ctl);
       setScreen("duel");
@@ -73,11 +79,46 @@ function Shell() {
     setScreen("duel");
   };
 
+  const [replayCtl, setReplayCtl] = useState<(DuelController & { replay: ReplayApi }) | null>(null);
   const exitDuel = () => {
     duel?.dispose();
     setDuel(null);
-    setScreen("lobby");
+    setScreen(replayCtl ? "records" : "lobby");
+    setReplayCtl(null);
   };
+  const watchReplay = async (r: ReplayRecord) => {
+    setBusy(true);
+    try {
+      const { createReplayDuel } = await import("./replay/player");
+      const ctl = await createReplayDuel(r);
+      setReplayCtl(ctl);
+      setDuel(ctl);
+      setScreen("duel");
+      ctl.replay.play();
+    } catch (e) {
+      console.error(e);
+      toast("리플레이를 열지 못했습니다.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // 소리: 볼륨, 화면별 배경음, 버튼 클릭음
+  const sv = state.settings.sfxVolume ?? 0.7;
+  const bv = state.settings.bgmVolume ?? 0.35;
+  useEffect(() => setVolumes(sv, bv), [sv, bv]);
+  useEffect(() => setBgm(screen === "duel" ? "duel" : "menu"), [screen]);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const b = (e.target as HTMLElement | null)?.closest("button");
+      if (b && !b.disabled) {
+        if (b.closest(".pc, .hand-slot, .zone, .pick")) sfx.pick();
+        else sfx.click();
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   // 온라인 듀얼이 서버에서 시작되면 자동으로 듀얼 화면으로
   if (online.duel && duel !== online.duel) {
@@ -94,6 +135,7 @@ function Shell() {
           goDecks={() => setScreen("decks")}
           goHelp={() => setScreen("help")}
           goBan={() => setScreen("ban")}
+          goRecords={() => setScreen("records")}
           toast={toast}
           onLocal={startLocal}
           localBusy={busy}
@@ -101,6 +143,8 @@ function Shell() {
       )}
       {screen === "help" && <Help onBack={() => setScreen("lobby")} />}
       {screen === "ban" && <BanList onBack={() => setScreen("lobby")} />}
+      {screen === "records" && <Records onBack={() => setScreen("lobby")} onWatch={watchReplay} />}
+      {screen === "duel" && replayCtl && <ReplayBar ctl={replayCtl} onClose={exitDuel} />}
       {screen === "decks" && (
         <DeckList state={state} actions={actions} toast={toast} onBack={() => setScreen("lobby")} onEdit={editDeck} />
       )}

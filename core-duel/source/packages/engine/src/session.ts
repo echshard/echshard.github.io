@@ -61,7 +61,11 @@ export interface SessionOptions {
   startingLP?: number;
   /** 테스트용: 덱을 섞지 않고 카드를 지정한 위치에 바로 놓는다. 시작 패 드로우 없음 */
   setup?: [SeatSetup, SeatSetup];
+  /** 리플레이: 기록된 응답. 'auto' 자리는 체인 확인 설정과 상관없이 자동 응답을 재현한다 */
+  replay?: ReplayEntry[];
 }
+
+export type ReplayEntry = { seat: Seat; answer: Answer | 'auto' };
 
 export interface SeatSetup {
   /** 위에서부터 순서대로 */
@@ -169,7 +173,9 @@ export class DuelSession {
   readonly seed: [bigint, bigint, bigint, bigint];
   readonly chainMode: [ChainMode, ChainMode] = ['when-possible', 'when-possible'];
   /** 리플레이용 응답 기록 */
-  readonly responses: { seat: Seat; answer: Answer | 'auto' }[] = [];
+  readonly responses: ReplayEntry[] = [];
+  /** 리플레이에서 다음에 쓸 기록 위치 */
+  private replayPos = 0;
   /** 엔진/스크립트 오류 (테스트용) */
   readonly errors: string[] = [];
 
@@ -302,6 +308,18 @@ export class DuelSession {
         this.errors.push('응답 대기 중인데 선택 메시지가 없습니다');
         return;
       }
+      // 리플레이: 원래 판에서 자동 응답이었던 자리면 그대로 자동 응답
+      const rec = this.opts.replay;
+      if (rec) {
+        if (rec[this.replayPos]?.answer === 'auto') {
+          this.replayPos++;
+          this.responses.push({ seat: this.seatOf((select as SelectMsg).player), answer: 'auto' });
+          this.core.duelSetResponse(h, this.defaultAuto(select));
+          continue;
+        }
+        this.pending = this.buildPending(select);
+        return;
+      }
       const auto = this.autoResponse(select);
       if (auto) {
         this.responses.push({ seat: this.seatOf((select as SelectMsg).player), answer: 'auto' });
@@ -344,6 +362,37 @@ export class DuelSession {
   }
 
   /** 사람에게 묻지 않고 처리하는 선택 */
+  /** 자동 응답의 기본값 (체인 건너뛰기, 정렬 생략, 가위바위보) */
+  private defaultAuto(m: OcgMessage): OcgResponse {
+    switch (m.type) {
+      case OcgMessageType.SORT_CHAIN:
+      case OcgMessageType.SORT_CARD:
+        return { type: OcgResponseType.SORT_CARD, order: null };
+      case OcgMessageType.ROCK_PAPER_SCISSORS:
+        return { type: OcgResponseType.ROCK_PAPER_SCISSORS, value: 1 };
+      default:
+        return { type: OcgResponseType.SELECT_CHAIN, index: null };
+    }
+  }
+
+  /** 리플레이: 기록된 다음 응답 하나를 넣는다. 더 넣을 것이 없거나 끝나면 false */
+  replayStep(): boolean {
+    const rec = this.opts.replay;
+    if (!rec || this.result || !this.pending) return false;
+    const e = rec[this.replayPos];
+    if (!e || e.answer === 'auto') return false;
+    this.replayPos++;
+    const err = this.respond(e.seat, e.answer);
+    if (err) {
+      this.errors.push(`리플레이 응답이 맞지 않습니다: ${err}`);
+      return false;
+    }
+    return true;
+  }
+  get replayProgress(): { at: number; total: number } {
+    return { at: this.replayPos, total: this.opts.replay?.length ?? 0 };
+  }
+
   private autoResponse(m: OcgMessage): OcgResponse | null {
     switch (m.type) {
       case OcgMessageType.SORT_CHAIN:
@@ -890,7 +939,8 @@ export class DuelSession {
     }
     if (q.overlayCards?.length) v.overlays = q.overlayCards;
     if (q.equipCard) v.equipTo = { c: this.seatOf(q.equipCard.controller), l: q.equipCard.location, s: q.equipCard.sequence };
-    if (q.alias && q.alias !== q.code) v.originalCode = q.alias;
+    // CODE = 인쇄된 원래 카드, ALIAS = 지금 취급하는 카드명 (예: BC ③으로 장착되어 「바이오 코어 A」로 취급)
+    if (q.alias && q.alias !== q.code) v.nameAs = q.alias;
     // STATUS_DISABLED(0x1): 효과가 무효인 상태
     if (loc & (LOC.MZONE | LOC.SZONE) && (q.status ?? 0) & 0x1) v.disabled = true;
     return v;

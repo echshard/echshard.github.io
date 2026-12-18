@@ -11,6 +11,9 @@ export interface Settings {
   autoPlace?: boolean;
   /** 덱 편집에서 덱을 늘 이 순서로 정렬 */
   deckSort?: 'kind' | 'level' | 'name';
+  /** 효과음·배경음 크기 (0~1) */
+  sfxVolume?: number;
+  bgmVolume?: number;
 }
 
 export interface AppState {

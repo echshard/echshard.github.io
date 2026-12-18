@@ -272,3 +272,5 @@ legend { font-weight: 600; margin-bottom: 6px; }
 .card-full { display: block; width: 280px; aspect-ratio: 1287 / 2000; object-fit: cover; margin: 0 auto; border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 .duel-left .card-full { width: 236px; }
 .mini.full { aspect-ratio: 1287 / 2000; background: #222 center / cover no-repeat; padding: 0; }
+.treated.now { background: #fff3d1; color: #6b4a00; font-weight: 700; }
+.dk .treated.now, .duel .treated.now { background: rgba(242, 193, 78, 0.16); color: #f2c14e; }

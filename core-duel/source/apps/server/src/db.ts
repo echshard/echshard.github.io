@@ -139,6 +139,26 @@ export class Db {
       .run(m.ranked ? 1 : 0, m.p0, m.p1, m.winner, m.reason, JSON.stringify(m.log), JSON.stringify(m.replay), Date.now());
     return Number(info.lastInsertRowid);
   }
+  /** 내가 참가한 대전의 리플레이 (시드, 선공, 덱, 응답) */
+  matchReplay(matchId: number, userId: number) {
+    const r = this.db
+      .prepare(
+        `SELECT m.replay, m.p0, m.p1, m.winner, m.created, m.reason, u0.name AS n0, u1.name AS n1
+         FROM matches m JOIN users u0 ON u0.id = m.p0 JOIN users u1 ON u1.id = m.p1 WHERE m.id = ?`,
+      )
+      .get(matchId) as { replay: string; p0: number; p1: number; winner: number | null; created: number; reason: string; n0: string; n1: string } | undefined;
+    if (!r || (r.p0 !== userId && r.p1 !== userId)) return null;
+    const replay = JSON.parse(r.replay) as unknown;
+    if (!replay) return null;
+    return {
+      replay,
+      names: [r.n0, r.n1] as [string, string],
+      viewSeat: r.p0 === userId ? 0 : 1,
+      winner: r.winner === null ? null : r.winner === r.p0 ? 0 : 1,
+      created: r.created,
+      reason: r.reason,
+    };
+  }
   recentMatches(userId: number, limit = 20) {
     const rows = this.db
       .prepare(

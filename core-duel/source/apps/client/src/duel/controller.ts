@@ -2,7 +2,7 @@ import type { Answer, Seat, SeatState } from '@core-duel/engine/protocol';
 
 /** 듀얼 화면이 보는 상태. 로컬(한 화면 2인)과 온라인이 같은 형식 */
 export interface ControllerState {
-  mode: 'local' | 'online';
+  mode: 'local' | 'online' | 'replay';
   /** 지금 화면에 보여 줄 자리 */
   seat: Seat;
   names: [string, string];

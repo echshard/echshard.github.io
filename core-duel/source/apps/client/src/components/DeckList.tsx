@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { type Card, type Deck, DeckCodeError, decodeDeckCode, encodeDeckCode, sortIds, validateDeck } from '@core-duel/shared';
 import { BANLIST, CARDS_BY_ID, KNOWN_IDS } from '../data';
 import type { AppActions, AppState } from '../store';
@@ -146,6 +146,8 @@ export function DeckList({ state, actions, toast, onBack, onEdit }: Props) {
                 ))}
               </ul>
             )}
+
+            <HandSim deck={deck} />
 
             <section className="dl-peek" aria-label="덱 내용">
               {(['main', 'extra'] as const).map((z) => (
@@ -296,5 +298,123 @@ export function DeckList({ state, actions, toast, onBack, onEdit }: Props) {
         </Modal>
       )}
     </div>
+  );
+}
+
+/** n장 중 k장이 "시동 카드"일 때, h장 뽑아 1장 이상 들어올 확률 */
+function atLeastOne(n: number, k: number, h: number): number {
+  if (k <= 0) return 0;
+  if (n - k < h) return 1;
+  let p = 1;
+  for (let i = 0; i < h; i++) p *= (n - k - i) / (n - i);
+  return 1 - p;
+}
+
+/** 첫 패 뽑아 보기 + 시동 카드 확률 */
+function HandSim({ deck }: { deck: Deck }) {
+  const [hand, setHand] = useState<number[]>([]);
+  const [size, setSize] = useState(5);
+  const [marked, setMarked] = useState<Set<number>>(() => new Set());
+  useEffect(() => {
+    setHand([]);
+    try {
+      const raw = localStorage.getItem(`core-duel.starters.${deck.id}`);
+      setMarked(new Set(raw ? (JSON.parse(raw) as number[]) : []));
+    } catch {
+      setMarked(new Set());
+    }
+  }, [deck.id]);
+  const save = (m: Set<number>) => {
+    setMarked(m);
+    try {
+      localStorage.setItem(`core-duel.starters.${deck.id}`, JSON.stringify([...m]));
+    } catch {
+      /* 저장 공간이 없으면 이번만 */
+    }
+  };
+  const draw = (n: number) => {
+    const a = [...deck.main];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    setSize(n);
+    setHand(a.slice(0, n));
+  };
+  const unique = [...new Set(sortIds(deck.main, CARDS_BY_ID, 'kind'))];
+  const k = deck.main.filter((id) => marked.has(id)).length;
+  const N = deck.main.length;
+  const pct = (h: number) => `${(atLeastOne(N, k, h) * 100).toFixed(1)}%`;
+  const hit = hand.filter((id) => marked.has(id)).length;
+
+  return (
+    <section className="hs" aria-label="첫 패 시뮬레이터">
+      <h3>첫 패 뽑아 보기</h3>
+      <div className="hs-btns">
+        <button type="button" className="dk-btn" disabled={N < 5} onClick={() => draw(5)}>
+          선공 5장
+        </button>
+        <button type="button" className="dk-btn" disabled={N < 6} onClick={() => draw(6)}>
+          후공 6장
+        </button>
+        {hand.length > 0 && (
+          <button type="button" className="dk-btn primary" onClick={() => draw(size)}>
+            다시 뽑기
+          </button>
+        )}
+      </div>
+      {hand.length > 0 && (
+        <>
+          <ol className="hs-hand">
+            {hand.map((id, i) => {
+              const c = CARDS_BY_ID.get(id);
+              return (
+                <li key={i} className={marked.has(id) ? 'hit' : ''} title={c?.name}>
+                  {c && <MiniCard card={c} />}
+                </li>
+              );
+            })}
+          </ol>
+          {k > 0 && <p className={`hs-res ${hit ? 'ok' : 'no'}`}>{hit ? `시동 카드 ${hit}장 들어옴` : '시동 카드 없음'}</p>}
+        </>
+      )}
+      <h3 className="hs-sub">
+        시동 카드 <small>눌러서 표시</small>
+      </h3>
+      <div className="hs-pick">
+        {unique.map((id) => {
+          const c = CARDS_BY_ID.get(id);
+          if (!c) return null;
+          const on = marked.has(id);
+          const n = deck.main.filter((x) => x === id).length;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`hs-chip${on ? ' on' : ''}`}
+              aria-pressed={on}
+              onClick={() => {
+                const m = new Set(marked);
+                if (on) m.delete(id);
+                else m.add(id);
+                save(m);
+              }}
+            >
+              {c.name}
+              <b>×{n}</b>
+            </button>
+          );
+        })}
+      </div>
+      <p className="hs-odds">
+        {k === 0 ? (
+          '시동 카드를 고르면 첫 패에 1장 이상 들어올 확률을 계산합니다.'
+        ) : (
+          <>
+            시동 카드 {k}장 / 메인 {N}장 → 1장 이상 들어올 확률 <b>선공 {pct(5)}</b> · <b>후공 {pct(6)}</b>
+          </>
+        )}
+      </p>
+    </section>
   );
 }

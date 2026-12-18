@@ -15,6 +15,7 @@ interface Props {
   goDecks: () => void;
   goHelp: () => void;
   goBan: () => void;
+  goRecords: () => void;
   toast: (msg: string) => void;
   onLocal: (s: LocalStart) => void;
   localBusy: boolean;
@@ -34,7 +35,7 @@ function keyCardOf(ids: number[]): Card | null {
   return cards.find((c) => c.imagePath) ?? cards[0] ?? null;
 }
 
-export function Lobby({ state, actions, goEdit, goDecks, goHelp, goBan, onLocal, localBusy }: Props) {
+export function Lobby({ state, actions, goEdit, goDecks, goHelp, goBan, goRecords, onLocal, localBusy }: Props) {
   const online = useOnline();
   const [sheet, setSheet] = useState<Sheet>(null);
   const deck = state.decks.find((d) => d.id === state.selectedDeckId) ?? null;
@@ -117,7 +118,7 @@ export function Lobby({ state, actions, goEdit, goDecks, goHelp, goBan, onLocal,
               <span className="tile-art" aria-hidden="true" />
               <span className="tile-body">
                 <span className="tile-title">CPU 대전</span>
-                <span className="tile-sub">Claude의 확격보 덱과 한 판</span>
+                <span className="tile-sub">테마와 난이도를 골라 컴퓨터와 대전</span>
               </span>
             </button>
             <button type="button" className="tile tile-local" onClick={() => setSheet('local')}>
@@ -170,6 +171,9 @@ export function Lobby({ state, actions, goEdit, goDecks, goHelp, goBan, onLocal,
         </button>
         <button type="button" className="hn" onClick={goDecks}>
           덱
+        </button>
+        <button type="button" className="hn" onClick={goRecords}>
+          기록
         </button>
         <button type="button" className="hn" onClick={goBan}>
           금제
@@ -245,6 +249,19 @@ export function Lobby({ state, actions, goEdit, goDecks, goHelp, goBan, onLocal,
                       {a === 'normal' ? '보통' : a === 'fast' ? '빠르게' : '끄기'}
                     </label>
                   ))}
+                </fieldset>
+                <fieldset>
+                  <legend>소리</legend>
+                  <label className="vol">
+                    <span>효과음</span>
+                    <input type="range" min={0} max={1} step={0.05} value={state.settings.sfxVolume ?? 0.7} onChange={(e) => actions.updateSettings({ sfxVolume: Number(e.target.value) })} />
+                    <b>{Math.round((state.settings.sfxVolume ?? 0.7) * 100)}</b>
+                  </label>
+                  <label className="vol">
+                    <span>배경음</span>
+                    <input type="range" min={0} max={1} step={0.05} value={state.settings.bgmVolume ?? 0.35} onChange={(e) => actions.updateSettings({ bgmVolume: Number(e.target.value) })} />
+                    <b>{Math.round((state.settings.bgmVolume ?? 0.35) * 100)}</b>
+                  </label>
                 </fieldset>
                 <fieldset>
                   <legend>카드를 놓을 자리</legend>
