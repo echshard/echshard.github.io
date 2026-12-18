@@ -978,6 +978,29 @@ function PromptDialog({ prompt, picks, setPicks, send, onInspect }: { prompt: Pr
       {pc.desc && pc.desc !== '효과' && <span className="pick-desc">{pc.desc}</span>}
     </button>
   );
+  /** 카드가 있는 곳 (내 패, 내 필드, 상대 필드, 묘지 …) 별로 나눠 보여 준다 */
+  const whereOf = (pc: PromptCard) => {
+    const who = pc.ref.c === prompt.player ? '내' : '상대';
+    const l = pc.ref.l & ~LOC.OVERLAY;
+    if (pc.ref.l & LOC.OVERLAY) return `${who} 엑시즈 소재`;
+    if (l & (LOC.MZONE | LOC.SZONE | LOC.FZONE | LOC.PZONE)) return `${who} 필드`;
+    return `${who} ${LOC_LABEL[l] ?? ''}`;
+  };
+  const grouped = (cards: PromptCard[], render: (pc: PromptCard, i: number) => React.ReactNode) => {
+    const groups = new Map<string, number[]>();
+    cards.forEach((pc, i) => groups.set(whereOf(pc), [...(groups.get(whereOf(pc)) ?? []), i]));
+    if (groups.size <= 1) return <div className="picks">{cards.map((pc, i) => render(pc, i))}</div>;
+    return (
+      <div className="pick-groups">
+        {[...groups].map(([g, idx]) => (
+          <section key={g} className="pick-group">
+            <h3>{g}</h3>
+            <div className="picks">{idx.map((i) => render(cards[i], i))}</div>
+          </section>
+        ))}
+      </div>
+    );
+  };
   const toggle = (i: number, max: number) => {
     if (picks.includes(i)) setPicks(picks.filter((x) => x !== i));
     else if (max === 1) setPicks([i]);
@@ -1051,7 +1074,7 @@ function PromptDialog({ prompt, picks, setPicks, send, onInspect }: { prompt: Pr
       title = `${prompt.hint ?? '카드를 고르세요'} (${prompt.min === prompt.max ? prompt.min : `${prompt.min}~${prompt.max}`}장)`;
       body = (
         <>
-          <div className="picks">{prompt.cards.map((c, i) => cardBtn(c, i, picks.includes(i), () => (quick ? send({ kind: 'select', picks: [i] }) : toggle(i, prompt.max))))}</div>
+          {grouped(prompt.cards, (c, i) => cardBtn(c, i, picks.includes(i), () => (quick ? send({ kind: 'select', picks: [i] }) : toggle(i, prompt.max))))}
           <div className="dialog-actions">
             {prompt.cancel && (
               <button type="button" className="btn" onClick={() => send({ kind: 'select', picks: null })}>
@@ -1073,10 +1096,11 @@ function PromptDialog({ prompt, picks, setPicks, send, onInspect }: { prompt: Pr
       title = `${prompt.hint ?? '카드를 고르세요'} (${prompt.min === prompt.max ? prompt.min : `${prompt.min}~${prompt.max}`}장, ${chosen}장 고름)`;
       body = (
         <>
-          <div className="picks">
-            {prompt.unselect.map((c, i) => cardBtn(c, 1000 + i, true, () => send({ kind: 'unselect', i: prompt.select.length + i })))}
-            {prompt.select.map((c, i) => cardBtn(c, i, false, () => send({ kind: 'unselect', i })))}
-          </div>
+          {grouped([...prompt.unselect, ...prompt.select], (c, i) =>
+            i < prompt.unselect.length
+              ? cardBtn(c, 1000 + i, true, () => send({ kind: 'unselect', i: prompt.select.length + i }))
+              : cardBtn(c, i, false, () => send({ kind: 'unselect', i: i - prompt.unselect.length })),
+          )}
           <div className="dialog-actions">
             <span className="muted">고른 카드를 다시 누르면 취소됩니다.</span>
             {(prompt.canFinish || prompt.canCancel) && (
