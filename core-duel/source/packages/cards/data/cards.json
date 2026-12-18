@@ -1,0 +1,1223 @@
+[
+  {
+    "id": 100101,
+    "name": "스카이블루 • BS",
+    "theme": "BS",
+    "archetypes": [
+      "BS"
+    ],
+    "setcodes": [
+      2897
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 2,
+    "rank": null,
+    "link": null,
+    "atk": 0,
+    "def": 0,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②③ 효과는 각각 1턴에 1번만 사용할 수 있다.\n① 이 카드가 일반 소환 / 특수 소환에 성공했을 경우 발동할 수 있다. 덱에서 \"BS(바이오 소사이어티)\" 카드 1장을 패에 넣는다.\n② 자신의 메인 페이즈에 패 1장을 버리고 발동할 수 있다. 덱에서 \"BS(바이오 소사이어티)\" 의식 몬스터 1장을 패에 넣는다.\n③ 이 카드가 필드에서 묘지로 보내졌을 경우, 자신의 묘지의 \"BS(바이오 소사이어티)\" 몬스터 1장을 대상으로 발동할 수 있다. 그 몬스터를 수비 표시로 특수 소환한다. 이 효과로 특수 소환한 몬스터는 엔드 페이즈에 파괴된다."
+    },
+    "script": "scripts/c100101.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100102,
+    "name": "플라워캣 • BS",
+    "theme": "BS",
+    "archetypes": [
+      "BS"
+    ],
+    "setcodes": [
+      2897
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "pendulum"
+    ],
+    "level": 2,
+    "rank": null,
+    "link": null,
+    "atk": 1000,
+    "def": 1000,
+    "pendulumScale": 0,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": "이 카드명의 펜듈럼 효과는 1턴에 1번밖에 발동할 수 없다.\n① 자신의 메인 페이즈에 발동할 수 있다. 펜듈럼 존의 이 카드를 파괴하고, 덱에서 \"코어\" 카드 1장을 패에 넣는다.",
+      "monster": "이 카드명의 ①② 효과는 각각 1턴에 1번만 사용할 수 있다.\n① 이 카드가 일반 소환 / 특수 소환에 성공했을 경우 발동할 수 있다. 패에서 \"BS(바이오 소사이어티)\" 몬스터 1장을 특수 소환한다.\n② 이 카드가 필드에서 파괴되었을 경우 발동할 수 있다. 덱에서 \"BS(바이오 소사이어티)\" 마법 카드 1장을 패에 넣는다."
+    },
+    "script": "scripts/c100102.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100103,
+    "name": "BS 라우트",
+    "theme": "BS",
+    "archetypes": [
+      "BS"
+    ],
+    "setcodes": [
+      2897
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 2,
+    "rank": null,
+    "link": null,
+    "atk": 1400,
+    "def": 1400,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①② 효과는 각각 1턴에 1번만 사용할 수 있다.\n① 자신 필드에 몬스터가 존재하지 않거나, \"BS(바이오 소사이어티)\" 몬스터만 존재할 경우, 이 카드는 패에서 특수 소환할 수 있다.\n② 자신의 메인 페이즈에 발동할 수 있다. 덱에서 원래 공격력과 원래 수비력이 같은 몬스터 1장을 패에 넣고, 패 1장을 제외한다."
+    },
+    "script": "scripts/c100103.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100104,
+    "name": "스카이블루 • BC(바이오코어)",
+    "theme": "BS",
+    "archetypes": [
+      "BS",
+      "CORE"
+    ],
+    "setcodes": [
+      2897,
+      2898
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "ritual",
+      "pendulum"
+    ],
+    "level": 12,
+    "rank": null,
+    "link": null,
+    "atk": 4000,
+    "def": 4000,
+    "pendulumScale": 0,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": "이 카드명의 펜듈럼 효과는 1턴에 1번만 사용할 수 있다.\n① 자신의 메인 페이즈에 발동할 수 있다. 펜듈럼 존의 이 카드를 패로 되돌리고, 덱에서 \"코어\" 몬스터 1장을 특수 소환한다. 이 효과로 특수 소환한 몬스터의 효과는 무효화된다.",
+      "monster": "이 카드는 \"BS(바이오 소사이어티)\" 카드로도 취급한다. \"바이오 코어 ADH\"의 효과로 의식 소환한다. 의식 소환으로밖에 특수 소환할 수 없다.\n① 이 카드는 상대가 발동한 효과를 받지 않으며, 상대가 발동한 효과로는 릴리스할 수 없다.\n② 이 카드가 의식 소환에 성공했을 경우 발동할 수 있다. 자신의 묘지에서 \"코어\" 몬스터를 3장까지 고르고, 장착 마법 카드 취급으로 이 카드에 장착한다.\n③ 이 카드명의 ③의 효과는 1턴에 2번까지 사용할 수 있다. 상대가 효과를 발동했을 때 발동할 수 있다. 그 발동을 무효로 한다. 그 후, 그 효과를 발동한 몬스터가 필드에 앞면 표시로 존재할 경우, 그 몬스터를 장착 마법 카드 취급으로 이 카드에 장착하고, 카드명을 \"바이오 코어 A\"로 취급한다. 이 카드가 필드를 벗어났을 경우, 그 장착된 카드는 묘지로 보낸다."
+    },
+    "script": "scripts/c100104.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100105,
+    "name": "BS 벨",
+    "theme": "BS",
+    "archetypes": [
+      "BS"
+    ],
+    "setcodes": [
+      2897
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "synchro"
+    ],
+    "level": 4,
+    "rank": null,
+    "link": null,
+    "atk": 1800,
+    "def": 1800,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": "튜너 + 튜너 이외의 몬스터 1장 이상",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①② 효과는 각각 1턴에 1번만 사용할 수 있다.\n① 이 카드가 싱크로 소환에 성공했을 경우 발동할 수 있다. 덱에서 \"BS(바이오 소사이어티)\" 몬스터 또는 \"코어\" 몬스터 1장을 패에 넣는다.\n② 이 카드가 의식 소환의 소재로 묘지로 보내졌을 경우 발동할 수 있다. 묘지의 이 카드를 수비 표시로 특수 소환한다.\n③ 이 카드가 필드에 존재하는 한, 자신 필드의 \"BS(바이오 소사이어티)\" 카드는 효과로 파괴되지 않는다."
+    },
+    "script": "scripts/c100105.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100106,
+    "name": "바이오 코어 ADH",
+    "theme": "BS",
+    "archetypes": [
+      "CORE"
+    ],
+    "setcodes": [
+      2898
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "fusion"
+    ],
+    "level": 8,
+    "rank": null,
+    "link": null,
+    "atk": 2000,
+    "def": 3000,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": "카드명이 다른 \"코어\" 몬스터 × 3",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드는 융합 소환 및 이하의 방법으로만 특수 소환할 수 있다.\n● 자신 필드의 상기의 카드를 묘지로 보냈을 경우, 엑스트라 덱에서 특수 소환할 수 있다. 이 방법으로 특수 소환은 1턴에 1번밖에 할 수 없다.\n이 카드명의 ①② 효과는 각각 1턴에 1번만 사용할 수 있다.\n① 레벨의 합계가 12 이상이 되도록 이 카드를 포함한 자신의 패 / 필드의 몬스터를 릴리스하고 발동할 수 있다. 패에서 \"스카이블루 • BC(바이오코어)\"를 의식 소환한다.\n② 자신의 메인 페이즈에 묘지의 이 카드를 제외하고 발동할 수 있다. 필드의 의식 몬스터 1장에 자신의 묘지에서 \"코어\" 몬스터를 3장까지 골라, 장착 마법 카드 취급으로 장착한다.\n③ 이 카드가 몬스터 존에 존재하는 한, 이 카드의 효과로 장착된 몬스터에 따라 다음 효과를 적용한다.\n-\"바이오 코어 A\": 장착 몬스터의 공격력은 1000 올린다.\n-\"바이오 코어 D\": 장착 몬스터의 수비력은 1000 올린다.\n-\"바이오 코어 H\": 장착 몬스터는 상대 필드의 다른 카드가 발동한 효과를 받지 않는다."
+    },
+    "script": "scripts/c100106.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100107,
+    "name": "바이오 코어 A",
+    "theme": "BS",
+    "archetypes": [
+      "CORE"
+    ],
+    "setcodes": [
+      2898
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "tuner"
+    ],
+    "level": 2,
+    "rank": null,
+    "link": null,
+    "atk": 1000,
+    "def": 1000,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②③④ 효과는 각각 1턴에 1번만 사용할 수 있다.\n① 자신 필드에 다른 \"코어\" 몬스터가 존재하지 않을 경우, 이 카드는 패에서 특수 소환할 수 있다.\n② 이 카드가 일반 소환 / 특수 소환에 성공했을 경우 발동할 수 있다. 덱에서 \"코어\" 또는 \"BS(바이오 소사이어티)\" 몬스터 1장을 패에 넣는다.\n③ 이 카드가 싱크로 소재로 묘지로 보내졌을 경우 발동할 수 있다. 자신의 묘지에서 카드명이 다른 \"코어\" 몬스터를 3장까지 고르고 수비 표시로 특수 소환한다. 이 효과로 특수 소환한 몬스터는 효과가 무효화되며, 싱크로 / 엑시즈 / 링크 / 어드밴스 소환의 소재로 할 수 없다.\n④ 자신 / 상대 턴에 발동할 수 있다. 장착되어 있는 이 카드를 특수 소환하고, 상대 필드의 몬스터 1장의 공격력을 0으로 한다."
+    },
+    "script": "scripts/c100107.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100108,
+    "name": "바이오 코어 D",
+    "theme": "BS",
+    "archetypes": [
+      "CORE"
+    ],
+    "setcodes": [
+      2898
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 2,
+    "rank": null,
+    "link": null,
+    "atk": 0,
+    "def": 2000,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ②③ 효과는 각각 1턴에 1번만 사용할 수 있다.\n① 이 카드가 필드에 존재하는 한, 자신 필드의 몬스터의 수비력은 1000 올리고, 상대 필드의 몬스터의 수비력은 1000 내린다.\n② 자신의 메인 페이즈에 이 카드를 릴리스하고 발동할 수 있다. 덱에서 \"코어\" 몬스터 1장을 특수 소환한다. 이 효과로 특수 소환한 몬스터가 수비 표시 몬스터를 공격했을 경우, 그 몬스터의 수비력을 공격력이 넘은 수치만큼 전투 데미지를 준다.\n③ 자신 / 상대 턴에 발동할 수 있다. 장착되어 있는 이 카드를 특수 소환하고, 상대 필드의 몬스터 1장의 수비력을 0으로 한다."
+    },
+    "script": "scripts/c100108.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100109,
+    "name": "바이오 코어 H",
+    "theme": "BS",
+    "archetypes": [
+      "CORE"
+    ],
+    "setcodes": [
+      2898
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 2,
+    "rank": null,
+    "link": null,
+    "atk": 0,
+    "def": 0,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ② 효과는 1턴에 1번만 사용할 수 있다.\n① 이 카드가 일반 소환 / 특수 소환에 성공했을 경우 발동할 수 있다. 자신의 LP를 500 회복한다.\n② 자신 / 상대 턴에 발동할 수 있다. 장착되어 있는 이 카드를 특수 소환하고, 상대 필드의 앞면 표시 카드 중 자신 필드의 \"코어\" 몬스터의 수까지 고른다. 그 카드들의 효과를 턴 종료시까지 무효로 한다."
+    },
+    "script": "scripts/c100109.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100110,
+    "name": "BS 플래닝",
+    "theme": "BS",
+    "archetypes": [
+      "BS"
+    ],
+    "setcodes": [
+      2897
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "normal"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "① 자신 필드의 카드 1장을 파괴하고 발동할 수 있다. 자신은 1장 드로우한다.\n② 이 카드명의 ②의 효과는 1턴에 1번밖에 사용할 수 없다. 묘지의 이 카드를 제외하고 발동할 수 있다. 덱에서 \"BS 플래닝\" 1장을 패에 넣는다."
+    },
+    "script": "scripts/c100110.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100111,
+    "name": "BS 익스플로젼",
+    "theme": "BS",
+    "archetypes": [
+      "BS"
+    ],
+    "setcodes": [
+      2897
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "trap",
+      "normal"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "① 자신의 덱에서 \"BS(바이오 소사이어티)\" 카드 1장을 묘지로 보내고 발동할 수 있다. 자신과 상대의 LP 차이만큼 상대에게 효과 데미지를 준다."
+    },
+    "script": "scripts/c100111.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100201,
+    "name": "스카이블루 · DH",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 4,
+    "rank": null,
+    "link": null,
+    "atk": 1750,
+    "def": 450,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드가 일반 소환 / 특수 소환에 성공했을 경우에 발동할 수 있다. 덱에서 \"DH(데먼헌터스)\" 카드 1장을 패에 넣고, 자신의 패에서 카드 1장을 덱으로 되돌린다. 이 효과의 발동 후, 턴 종료시까지 자신은 \"DH(데먼헌터스)\" 몬스터밖에 특수 소환할 수 없다.\n②: 이 카드가 패 또는 필드에서 파괴되었을 경우에 발동할 수 있다. 덱 또는 묘지에서 \"플라워캣 · DH\" 1장을 패에 넣을 수 있다."
+    },
+    "script": "scripts/c100201.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100202,
+    "name": "플라워캣 · DH",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 3,
+    "rank": null,
+    "link": null,
+    "atk": 1100,
+    "def": 1100,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 자신의 메인 페이즈에 발동할 수 있다. 필드 또는 묘지에 \"스카이블루 · DH\"가 존재할 경우, 이 카드를 패에서 수비 표시로 특수 소환한다. 그 후, 이하의 효과 중 1개를 선택하여 적용할 수 있다.\n\n상대 필드의 카드 1장을 고르고 파괴한다.\n덱 또는 묘지에서 \"DH(데먼헌터스)\" 마법 / 함정 카드 1장을 자신 필드에 세트한다.\n②: 이 카드가 몬스터 존에 존재하는 한, 자신 필드의 \"DH(데먼헌터스)\" 몬스터는 전투로는 파괴되지 않는다."
+    },
+    "script": "scripts/c100202.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100203,
+    "name": "레밍턴 · DH",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 6,
+    "rank": null,
+    "link": null,
+    "atk": 2500,
+    "def": 1700,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①의 효과는 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드가 패에 존재할 경우, 자신의 메인 페이즈에 발동할 수 있다. 자신의 패 또는 필드의 이 카드 이외의 카드 1장을 파괴하고, 이 카드를 특수 소환한다.\n②: 이 카드가 몬스터 존에 존재하는 한, 자신 필드의 \"DH(데먼헌터스)\" 몬스터의 공격력 / 수비력은 필드의 \"DH(데먼헌터스)\" 몬스터의 수 × 200 올린다."
+    },
+    "script": "scripts/c100203.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100204,
+    "name": "DH 차덕",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 1,
+    "rank": null,
+    "link": null,
+    "atk": 0,
+    "def": 1400,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ②의 효과는 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드가 몬스터 존에 존재하는 한, 상대는 자신 필드의 \"DH(데먼헌터스)\" 몬스터를 효과의 대상으로 할 수 없다.\n②: 이 카드가 드로우 이외의 방법으로 패에 넣어졌을 경우에 발동할 수 있다. 덱 또는 묘지에서 \"마인화\"라는 카드명이 쓰여 있는 카드 1장을 패에 넣는다."
+    },
+    "script": "scripts/c100204.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100205,
+    "name": "DH 시은",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 4,
+    "rank": null,
+    "link": null,
+    "atk": 1400,
+    "def": 1200,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 자신의 메인 페이즈에 이 카드를 릴리스하고 발동할 수 있다. 필드의 카드 1장을 대상으로 하고 제외한다.\n②: 이 카드가 릴리스되었을 경우에 발동할 수 있다. 덱 또는 묘지에서 \"마인화\" 카드 1장을 패에 넣는다."
+    },
+    "script": "scripts/c100205.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100206,
+    "name": "DH D 고양이",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "link"
+    ],
+    "level": null,
+    "rank": null,
+    "link": 2,
+    "atk": 0,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": [
+      2,
+      8
+    ],
+    "materials": "소재: \"DH(데먼헌터스)\" 몬스터 2장",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드가 링크 소환에 성공했을 경우에 발동할 수 있다. 이 턴, 자신은 통상 소환 외에도 1번만, 자신의 메인 페이즈에 \"DH(데먼헌터스)\" 몬스터 1장을 일반 소환할 수 있다.\n②: 이 카드가 융합 소재로서 제외되었을 경우에 발동할 수 있다. 이 카드 이외의 자신의 제외 상태인 몬스터 1장을 수비 표시로 특수 소환한다.\n③: 자신 필드에 \"DH(데먼헌터스)\" 몬스터가 존재하는 한, 상대 몬스터는 자신 필드의 공격력이 가장 높은 몬스터밖에 공격 대상으로 선택할 수 없으며, 상대 몬스터는 가능한 한 공격해야 한다."
+    },
+    "script": "scripts/c100206.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100207,
+    "name": "DH D 가위",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "link"
+    ],
+    "level": null,
+    "rank": null,
+    "link": 3,
+    "atk": 2300,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": [
+      2,
+      7,
+      9
+    ],
+    "materials": "소재: \"DH(데먼헌터스)\" 몬스터를 포함하는 몬스터 2장 이상",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②③의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드가 링크 소환에 성공했을 경우에 발동할 수 있다. 패 또는 덱에서 \"DH(데먼헌터스)\" 몬스터 1장을 이 카드의 링크 마커 앞의 메인 몬스터 존에 수비 표시로 특수 소환한다. 이 효과로 특수 소환한 몬스터의 원래 카드명이 \"DH 시은\"일 경우, 추가로 자신은 1장 드로우한다.\n②: 상대 몬스터의 공격 선언시에 발동할 수 있다. 자신 필드의 \"DH(데먼헌터스)\" 몬스터 1장을 파괴하고, 그 공격을 무효로 한다. 그 후, 상대 필드의 카드 1장을 대상으로 하고 파괴할 수 있다.\n③: 이 카드가 상대에 의해 파괴되었을 경우에 발동할 수 있다. 자신의 묘지 또는 제외 상태인 링크 2 이하의 링크 몬스터 1장을 특수 소환한다."
+    },
+    "script": "scripts/c100207.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100208,
+    "name": "DH 시선",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "continuous"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 카드는 1턴에 1장밖에 발동할 수 없다.\n이 카드명의 ②③④의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드의 발동시의 효과 처리로서, 덱에서 \"DH(데먼헌터스)\" 몬스터 1장을 패에 넣을 수 있다.\n②: 상대의 패가 존재할 경우, 자신의 메인 페이즈에 발동할 수 있다. 상대의 패를 무작위로 1장 확인한다. 그 후, 확인한 카드의 종류에 따라 이하의 효과를 적용한다.\n-몬스터: 자신은 1장 드로우한다.\n-마법: 자신 필드의 몬스터 1장의 공격력을 300 올린다.\n-함정: 덱에서 \"DH(데먼헌터스)\" 함정 카드 1장을 자신 필드에 세트한다.\n③: 상대 메인 페이즈에 자신 필드의 링크 몬스터 이외의 \"DH(데먼헌터스)\" 몬스터 1장을 대상으로 하고 발동할 수 있다. 그 몬스터의 수비력을 1000 올리고 수비 표시로 한다. 그 후, 이 카드를 파괴한다.\n④: 이 카드가 제외되었을 경우에 발동할 수 있다. 덱에서 \"DH(데먼헌터스)\" 몬스터 1장을 패에 넣을 수 있다."
+    },
+    "script": "scripts/c100208.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100209,
+    "name": "DH 버그",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "trap",
+      "counter"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "①: 몬스터의 효과가 발동했을 때, 이하의 효과 중 1개를 선택하여 발동할 수 있다.\n-그 효과를 발동한 카드를 제외한다.\n-그 효과를 무효로 하고, 그 카드를 파괴한다.\n②: 이 카드가 제외되었을 경우에 발동할 수 있다. 덱에서 \"DH(데먼헌터스)\" 몬스터 1장을 패에 넣을 수 있다."
+    },
+    "script": "scripts/c100209.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100210,
+    "name": "마인화",
+    "theme": "DH",
+    "archetypes": [],
+    "setcodes": [],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "normal"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 카드는 1턴에 2장까지밖에 발동할 수 없다.\n①: 자신의 패 / 필드 / 묘지에서 몬스터를 융합 소재로 하고, \"DH(데먼헌터스)\" 융합 몬스터 1장을 엑스트라 덱에서 융합 소환한다. 융합 소재로 한 몬스터는 제외한다."
+    },
+    "script": "scripts/c100210.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100211,
+    "name": "DH 리벤지",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "quick-play"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 카드는 1턴에 1장밖에 발동할 수 없다.\n①: 자신 필드에 \"DH(데먼헌터스)\" 몬스터가 존재할 경우, 이하의 효과 중 1개를 선택하여 발동할 수 있다.\n-상대 필드의 앞면 표시 카드 1장의 효과를 턴 종료시까지 무효로 한다.\n-자신의 묘지에서 \"DH(데먼헌터스)\" 몬스터 1장을 패에 넣는다."
+    },
+    "script": "scripts/c100211.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100212,
+    "name": "DH 리본",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "normal"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 효과는 1턴에 1번밖에 사용할 수 없다.\n①: 패를 1장 버리고 발동할 수 있다. 자신의 묘지에서 \"DH(데먼헌터스)\" 몬스터 1장을 수비 표시로 특수 소환한다."
+    },
+    "script": "scripts/c100212.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100213,
+    "name": "버그의 마인",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": "이 카드는 \"DH(데먼헌터스)\" 카드로도 취급한다.",
+    "types": [
+      "monster",
+      "effect",
+      "fusion"
+    ],
+    "level": 10,
+    "rank": null,
+    "link": null,
+    "atk": 0,
+    "def": 3200,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": "융합 소재: \"DH 차덕\" + 카드명이 다른 \"DH(데먼헌터스)\" 몬스터 2장",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ②④의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드가 몬스터 존에 존재하는 한, 자신 필드의 \"DH(데먼헌터스)\" 카드의 효과는 무효화되지 않는다.\n②: 자신 또는 상대 메인 페이즈에 발동할 수 있다. 덱에서 \"DH(데먼헌터스)\" 몬스터 1장을 특수 소환한다. 그 후, 필드의 카드 1장의 효과를 무효로 할 수 있다.\n③: 이 카드는 효과로는 파괴되지 않는다.\n④: 상대가 마법 / 함정 카드의 효과를 발동했을 때 발동할 수 있다. 그 발동을 무효로 하고 제외한다."
+    },
+    "script": "scripts/c100213.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100214,
+    "name": "가위의 마인",
+    "theme": "DH",
+    "archetypes": [
+      "DH"
+    ],
+    "setcodes": [
+      3393
+    ],
+    "treatedAsNote": "이 카드는 \"DH(데먼헌터스)\" 카드로도 취급한다.",
+    "types": [
+      "monster",
+      "effect",
+      "fusion"
+    ],
+    "level": 8,
+    "rank": null,
+    "link": null,
+    "atk": 3000,
+    "def": 2000,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": "융합 소재: \"DH 시은\" + \"DH D 가위\"",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②④의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n①: 이 카드가 융합 소환에 성공했을 경우에 발동할 수 있다. 자신의 묘지 / 제외 상태인 \"DH(데먼헌터스)\" 몬스터를 2장까지 자신 필드에 특수 소환한다.\n②: 자신의 메인 페이즈에 발동할 수 있다. 필드의 카드 1장을 대상으로 하고 제외한다.\n③: 서로의 제외 상태인 카드(뒷면 표시 포함)의 수 × 200만큼, 자신 필드의 \"DH(데먼헌터스)\" 몬스터의 공격력을 올린다.\n④: 상대가 몬스터 / 마법 카드의 효과를 발동했을 때 발동할 수 있다. 그 발동을 무효로 하고 파괴한다."
+    },
+    "script": "scripts/c100214.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100301,
+    "name": "스카이블루 · 확격보",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "tuner",
+      "pendulum"
+    ],
+    "level": 3,
+    "rank": null,
+    "link": null,
+    "atk": 1000,
+    "def": 800,
+    "pendulumScale": 0,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": "이 카드명의 펜듈럼 효과는 1턴에 1번만 사용할 수 있다.\n① 자신 메인 페이즈에 발동할 수 있다. 이 카드를 수비 표시로 특수 소환한다. 그 후, 덱에서 \"확격보\" 카드 1장을 묘지로 보낸다.",
+      "monster": "이 카드명의 ①②의 효과는 1턴에 1번밖에 사용할 수 없다.\n① 자신 메인 페이즈에 발동할 수 있다. 자신 묘지의 \"확격보\" 몬스터 1장을 특수 소환한다. 이 효과로 특수 소환되는 몬스터의 효과는 무효화되고, 이 턴의 엔드 페이즈에 파괴된다.\n② 자신 메인 페이즈에 자신 필드의 엑시즈 몬스터의 엑시즈 소재를 1개 또는 2개 제거하고 발동할 수 있다. 덱에서 \"확격보\" 몬스터를 제거한 수만큼 특수 소환한다. 그 후, 이 카드의 레벨을 자신 필드의 \"확격보\" 몬스터 1장의 원래 레벨만큼 올리거나, 자신 필드의 \"확격보\" 몬스터 1장의 레벨을 9로 한다.\n③ 이 카드는 자신의 엔드 페이즈에 뒷면 표시로 제외된다.\n④ 이 카드가 필드에서 묘지로 보내질 경우, 엑스트라 덱 앞면 표시로 보내지 않고 묘지로 보낸다."
+    },
+    "script": "scripts/c100301.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100302,
+    "name": "플라워캣 · 확격보",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "pendulum"
+    ],
+    "level": 3,
+    "rank": null,
+    "link": null,
+    "atk": 2200,
+    "def": 0,
+    "pendulumScale": 6,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": "이 카드명의 펜듈럼 효과는 1턴에 1번밖에 사용할 수 없다.\n① 자신 메인 페이즈에 발동할 수 있다. 이 카드를 파괴하고 덱에서 \"확격보\" 펜듈럼 몬스터 1장을 패에 넣거나, 엑스트라 덱에 앞면 표시로 둔다.",
+      "monster": "이 카드명의 ①②③의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n① 필드 또는 묘지에 \"확격보\" 몬스터가 존재할 경우, 이 카드를 패에서 수비 표시로 특수 소환할 수 있다.\n② 이 카드가 싱크로 소재로서 묘지로 보내졌을 경우에 발동할 수 있다. 덱에서 \"확격보\" 마법 / 함정 카드 1장을 패에 넣는다.\n③ 엑시즈 소재인 이 카드가 엑시즈 몬스터의 효과를 발동하기 위해 제거되었을 경우에 발동할 수 있다. 자신 묘지의 이 카드 이외의 레벨을 가진 \"확격보\" 몬스터 1장을 특수 소환한다. 이 효과로 특수 소환된 몬스터의 공격력은 원래 공격력의 2배가 되고, 레벨을 9로 한다. 이 효과로 특수 소환한 몬스터는 엔드 페이즈에 제외된다.\n④ 이 카드가 필드에서 묘지로 보내질 경우, 엑스트라 덱 앞면 표시로 보내지 않고 묘지로 보낸다."
+    },
+    "script": "scripts/c100302.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100303,
+    "name": "확격보 라우트",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 1,
+    "rank": null,
+    "link": null,
+    "atk": 600,
+    "def": 1400,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②③의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n① 이 카드가 묘지로 보내졌을 때 발동할 수 있다. 덱에서 \"확격보\" 카드 1장을 패에 넣는다.\n② 이 카드를 일반 소환했을 때 발동할 수 있다. 덱에서 \"확격보\" 펜듈럼 몬스터 1장을 패에 넣는다.\n③ 상대가 이 카드보다 레벨이 높은 몬스터의 효과를 발동했을 때, 자신 또는 상대 턴에 필드의 이 카드를 덱으로 되돌리고 발동할 수 있다. 그 발동을 무효로 한다."
+    },
+    "script": "scripts/c100303.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100304,
+    "name": "확격보 끼야",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect"
+    ],
+    "level": 5,
+    "rank": null,
+    "link": null,
+    "atk": 2000,
+    "def": 1400,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ①②의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n① 자신 묘지에 \"확격보\" 몬스터가 2장 이상 존재할 경우, 이 카드를 패에서 특수 소환할 수 있다. 이 효과로 특수 소환된 이 카드는 엔드 페이즈에 패로 되돌린다.\n② 자신 메인 페이즈에 발동할 수 있다. 자신 필드의 카드 1장을 파괴하고, 덱에서 \"확격보\" 마법 / 함정 카드 1장을 자신 필드에 세트한다. 그 후, 상대 필드의 카드 1장을 파괴할 수 있다.\n③ 이 카드가 자신 필드에 존재하는 한, 자신 필드의 \"확격보\" 몬스터는 상대가 발동한 카드의 효과를 받지 않는다."
+    },
+    "script": "scripts/c100304.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100305,
+    "name": "확격보 - 확보",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "normal"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 효과는 1턴에 1번밖에 사용할 수 없다.\n① 필드의 다른 \"확격보\" 카드 1장을 파괴하고 발동할 수 있다. 덱에서 \"확격보\" 몬스터 1장을 패에 넣거나 특수 소환한다."
+    },
+    "script": "scripts/c100305.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100306,
+    "name": "확격보 - 격리",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "quick-play"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "① 상대 필드의 몬스터 1장을 대상으로 하고 발동할 수 있다. 그 몬스터의 효과를 턴 종료시까지 무효화한다."
+    },
+    "script": "scripts/c100306.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100307,
+    "name": "확격보 - 보호",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "quick-play"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 카드는 1턴에 1장밖에 발동할 수 없다.\n① 자신과 상대의 몬스터끼리가 전투를 실행하는 공격 선언시에 발동할 수 있다. 상대 몬스터의 공격을 무효로 하고, 그 상대 몬스터의 원래 공격력만큼 자신의 LP를 회복한다.\n② 자신 필드의 \"확격보\" 몬스터가 효과로 파괴될 경우, 대신에 묘지의 이 카드를 제외할 수 있다."
+    },
+    "script": "scripts/c100307.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100308,
+    "name": "확격보 연구소",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "spell",
+      "field"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 ②의 효과는 1턴에 1번밖에 사용할 수 없다.\n① 자신 필드에 \"확격보\" 몬스터가 존재할 경우, 상대가 효과를 발동했을 때 자신의 LP를 200 회복한다.\n② 이 카드가 묘지에 존재할 경우, 이 카드를 제외하고 발동할 수 있다. 덱에서 \"확격보\" 마법 / 함정 카드 1장을 자신 필드에 세트하거나 패에 넣는다.\n③ 자신 필드의 몬스터는 전투로 파괴되지 않는다."
+    },
+    "script": "scripts/c100308.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100309,
+    "name": "확격보 - 탈출",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "trap",
+      "normal"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 ①②의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n① 자신 필드의 카드 1장을 제외하고 발동할 수 있다. 자신 묘지에서 몬스터 1장을 수비 표시로 특수 소환하고, 그 몬스터의 레벨을 자신 필드의 몬스터 1장의 레벨 또는 랭크와 같게 한다. 그 후, 이 효과로 특수 소환한 몬스터를 반드시 포함하여 엑시즈 소환을 할 수 있다.\n② 이 카드가 묘지에 존재하고, 자신 필드의 엑시즈 몬스터가 필드에서 묘지로 보내졌을 경우, 이 카드를 제외하고 발동할 수 있다. 그 몬스터를 수비 표시로 특수 소환한다."
+    },
+    "script": "scripts/c100309.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100310,
+    "name": "확보하고, 격리하고, 보호하라!",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": "이 카드는 \"확격보\" 카드로도 취급한다.",
+    "types": [
+      "trap",
+      "normal"
+    ],
+    "level": null,
+    "rank": null,
+    "link": null,
+    "atk": null,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": null,
+    "texts": {
+      "effect": "이 카드명의 효과는 1턴에 1번밖에 사용할 수 없다.\n① 자신 또는 상대 메인 페이즈에 발동할 수 있다. 패의 카드명이 다른 \"확격보\" 몬스터를 4장까지 공개하고, 공개한 수에 따라 다음 효과를 적용한다.\n-1장 이상: 자신의 LP를 1000 회복한다. (공개한 수가 몇 장이든 적용)\n-2장: 위 효과에 더해, 필드의 카드 1장을 대상으로 하고 파괴한다.\n-3장: 1장 효과에 더해, 필드의 카드 1장을 대상으로 하고 제외한다.\n-4장: 1장 효과에 더해, 상대 필드의 카드를 전부 파괴한다."
+    },
+    "script": "scripts/c100310.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100311,
+    "name": "확격보 · 차몽",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "link"
+    ],
+    "level": null,
+    "rank": null,
+    "link": 2,
+    "atk": 1400,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": [
+      8,
+      9
+    ],
+    "materials": "소재: 몬스터 2장",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ②③의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n① 이 카드의 링크 앞에 존재하는 몬스터의 공격력은 700 오른다.\n② 자신 메인 페이즈에 발동할 수 있다. 1500 LP를 지불하고, 덱에서 펜듈럼 카드 2장을 펜듈럼 존에 둔다. 이 효과는 자신의 펜듈럼 존이 모두 비어 있을 경우에만 발동할 수 있다.\n③ 자신 메인 페이즈에 발동할 수 있다. 패 1장을 버리고 공격력 또는 수비력이 1400인 몬스터 1장을 패에 넣는다. 이때, 패에 넣은 카드가 \"확격보\" 카드라면, \"확격보 연구소\" 1장을 추가로 패에 넣을 수 있다."
+    },
+    "script": "scripts/c100311.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100312,
+    "name": "확격보 · 스카이블루 BA(밸런스)",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "link"
+    ],
+    "level": null,
+    "rank": null,
+    "link": 5,
+    "atk": 0,
+    "def": null,
+    "pendulumScale": null,
+    "linkMarkers": [
+      4,
+      6,
+      7,
+      8,
+      9
+    ],
+    "materials": "소재: 링크 2 몬스터 + 레벨 12 싱크로 몬스터 + 랭크 9 엑시즈 몬스터 + 몬스터 1장 이상",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ②의 효과는 1턴에 1번밖에 사용할 수 없다.\n① 이 카드는 필드에 1장밖에 존재할 수 없다.\n② 이 카드를 링크 소환에 성공했을 경우 발동할 수 있다. 자신의 묘지에서 가능한 만큼 \"확격보\" 몬스터를 특수 소환한다.\n③ 이 카드 이외의 필드의 \"확격보\" 몬스터의 공격력과 수비력의 합계만큼 이 카드의 공격력은 상승한다. 링크 몬스터의 수비력은 세지 않는다.\n④ 1턴에 2번, 상대가 몬스터 / 마법 / 함정의 효과를 발동했을 때, 자신 필드의 \"확격보\" 몬스터를 릴리스하고 발동할 수 있다. 그 효과의 발동을 무효로 하고 파괴한다."
+    },
+    "script": "scripts/c100312.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100313,
+    "name": "확격보 · 차덕",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "synchro",
+      "pendulum"
+    ],
+    "level": 6,
+    "rank": null,
+    "link": null,
+    "atk": 300,
+    "def": 2200,
+    "pendulumScale": 10,
+    "linkMarkers": null,
+    "materials": "소재: 튜너 + 튜너 이외의 몬스터 1장 이상",
+    "texts": {
+      "pendulum": "이 카드명의 펜듈럼 효과는 1턴에 1번밖에 사용할 수 없다.\n① 자신의 메인 페이즈에 발동할 수 있다. 이 카드를 파괴하고, 자신의 엑스트라 덱 앞면 표시 카드 또는 펜듈럼 존에 놓인 카드 1장을 특수 소환한다. 그 후, 자신 묘지의 몬스터 1장을 특수 소환할 수 있다. 이 효과의 발동 후, 턴 종료시까지 자신은 \"확격보\" 몬스터밖에 특수 소환할 수 없다.",
+      "monster": "이 카드명의 ①③의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n① 이 카드를 싱크로 소환했을 경우, 묘지의 \"확격보\" 튜너 1장을 수비 표시로 특수 소환한다.\n② 이 카드가 파괴될 경우, 이 카드를 자신의 펜듈럼 존에 놓는다.\n③ 자신 메인 페이즈에 자신 필드의 몬스터 1장을 파괴하는 것을 코스트로 하여, 이하의 효과 중 하나를 발동할 수 있다.\n-자신은 1장 드로우한다.\n-덱에서 \"확격보\" 마법 카드 1장을 패에 넣는다."
+    },
+    "script": "scripts/c100313.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100314,
+    "name": "확격보 · 스카이블루 A(어웨이크드)",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "synchro",
+      "pendulum"
+    ],
+    "level": 12,
+    "rank": null,
+    "link": null,
+    "atk": 1500,
+    "def": 3200,
+    "pendulumScale": 13,
+    "linkMarkers": null,
+    "materials": "소재: 레벨 3 튜너 + 튜너 이외의 싱크로 몬스터 1장 이상",
+    "texts": {
+      "pendulum": "이 카드명의 펜듈럼 효과는 1턴에 1번밖에 사용할 수 없다.\n① 자신 또는 상대 메인 페이즈에 이 카드를 파괴하고 발동할 수 있다. 자신 필드의 몬스터 1장을 고르고, 턴 종료시까지 다음 효과를 적용한다.\n-그 몬스터는 다른 카드의 효과를 받지 않으며 릴리스할 수 없다.",
+      "monster": "이 카드명의 ②의 효과는 1턴에 1번밖에 사용할 수 없다.\n① 이 카드가 필드에 존재하는 한, 자신 필드의 다른 \"확격보\" 카드는 제외되지 않으며, 자신 필드의 다른 \"확격보\" 몬스터의 공격력 / 수비력은 700 오른다.\n② 자신 메인 페이즈에 발동할 수 있다. 이 카드의 표시 형식을 변경하고, 덱에서 \"확격보\" 함정 카드 1장을 패에 넣는다.\n③ 이 카드와 다른 \"확격보\" 몬스터가 필드에 존재할 경우, \"확격보\" 속공 마법 카드 또는 함정 카드는 세트한 턴에도 발동할 수 있으며 패에서도 발동할 수 있다.\n④ 이 카드가 자신 필드에 존재하는 한, 자신 필드의 다른 \"확격보\" 몬스터의 \"자신 메인 페이즈에 발동할 수 있다\"고 쓰여 있는 효과는 상대 메인 페이즈에도 발동할 수 있다."
+    },
+    "script": "scripts/c100314.lua",
+    "imagePath": null
+  },
+  {
+    "id": 100315,
+    "name": "확격보 · 스카이블루 B(버서크)",
+    "theme": "확격보",
+    "archetypes": [
+      "HGB"
+    ],
+    "setcodes": [
+      3121
+    ],
+    "treatedAsNote": null,
+    "types": [
+      "monster",
+      "effect",
+      "xyz"
+    ],
+    "level": null,
+    "rank": 9,
+    "link": null,
+    "atk": 3200,
+    "def": 1500,
+    "pendulumScale": null,
+    "linkMarkers": null,
+    "materials": "소재: 원래 레벨이 9가 아닌 레벨 9 몬스터 × 2",
+    "texts": {
+      "pendulum": null,
+      "monster": "이 카드명의 ②⑤의 효과는 각각 1턴에 1번밖에 사용할 수 없다.\n① 이 카드를 엑시즈 소환했을 경우, 자신 묘지의 카드 1장을 이 카드의 엑시즈 소재로 한다.\n② 자신 메인 페이즈에 이 카드의 엑시즈 소재를 1개 제거하고 발동할 수 있다. 상대의 다음 메인 페이즈 2를 스킵하고, 다음 효과 중 하나를 적용할 수 있다.\n-자신 묘지의 레벨 또는 랭크가 존재하는 \"확격보\" 몬스터 1장을 자신 필드에 특수 소환한다. 이 효과로 특수 소환한 몬스터의 원래 레벨 또는 랭크는 9가 되고, 공격력은 1500 오른다. 이 효과로 특수 소환한 몬스터는 이 턴의 엔드 페이즈에 뒷면 표시로 제외된다.\n상대 필드의 카드 1장을 대상으로 하고 뒷면 표시로 제외한다.\n③ 자신 필드의 엑시즈 몬스터가 전투 또는 효과로 파괴될 경우, 대신 이 카드의 엑시즈 소재를 1개 제거하고 그 파괴를 무효로 할 수 있다.\n④ 상대는 이 카드를 제외한 자신 필드의 다른 \"확격보\" 카드를 효과의 대상으로 할 수 없다.\n⑤ 이 카드가 전투로 상대 몬스터를 파괴했을 때 발동할 수 있다. 이 카드의 공격력은 1000 오르고, 이어서 1번 더 공격할 수 있다."
+    },
+    "script": "scripts/c100315.lua",
+    "imagePath": null
+  }
+]

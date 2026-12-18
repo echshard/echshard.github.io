@@ -6,6 +6,23 @@
     "href": "lunch/",
     "thumb": "lunch/thumb.jpg",
     "meta": "12월 18일 금요일 중식",
-    "tags": ["3D", "급식", "매일 업데이트"]
+    "tags": [
+      "3D",
+      "급식",
+      "매일 업데이트"
+    ]
+  },
+  {
+    "id": "core-duel",
+    "title": "코어 듀얼",
+    "desc": "내가 만든 오리카 BS, DH, 확격보 40장으로 덱을 짜는 카드 게임이에요. 지금은 덱 편집까지 할 수 있고, 대전은 만드는 중이에요.",
+    "href": "core-duel/",
+    "thumb": "core-duel/thumb.jpg",
+    "meta": "1단계: 덱 편집",
+    "tags": [
+      "카드 게임",
+      "오리카",
+      "개발 중"
+    ]
   }
 ]
