@@ -849,3 +849,69 @@ button.pile:hover .pile-slot { transform: translateY(-2px); }
   .prompt-bar, .dock, .dock-extra { bottom: calc(var(--hw) * 1.1); width: auto; max-width: 70%; }
 }
 @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } }
+
+/* ───────── 소환 소재 고르기: 고른 카드 위에 기운이 모이고, 위쪽 띠에 표식이 켜진다 ───────── */
+.mat-fx { --mc: #ff4f6d; --mc2: #ffd1da; position: absolute; inset: -6%; pointer-events: none; z-index: 3; display: grid; place-items: center; }
+.mat-fx.mat-X { --mc: #f2c14e; --mc2: #fff2c4; }
+.mat-fx.mat-S { --mc: #9fd8ff; --mc2: #ffffff; }
+.mat-fx.mat-F { --mc: #b36bff; --mc2: #ecd8ff; }
+.mat-fx.mat-M { --mc: #52d3df; --mc2: #d9fbff; }
+.mat-fx i { position: absolute; display: block; }
+.mf-orb {
+  width: 78%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 12%, var(--mc2) 24%, var(--mc) 46%, transparent 70%);
+  mix-blend-mode: screen; filter: blur(1px);
+  animation: mfIn 0.38s cubic-bezier(0.2, 1.6, 0.4, 1) both, mfPulse 1.1s 0.38s ease-in-out infinite alternate;
+}
+.mf-pillar {
+  left: 30%; right: 30%; bottom: 40%; height: 150%;
+  background: linear-gradient(to top, var(--mc) 0%, color-mix(in srgb, var(--mc) 50%, transparent) 40%, transparent 100%);
+  filter: blur(4px); opacity: 0.85; mix-blend-mode: screen; transform-origin: 50% 100%;
+  animation: mfRise 0.45s ease-out both, mfFlick 0.5s 0.45s ease-in-out infinite alternate;
+}
+.mf-ring { width: 60%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--mc2); box-shadow: 0 0 12px var(--mc); animation: mfRing 0.6s ease-out both; }
+.zone:has(.mat-fx) .pc { box-shadow: 0 0 0 2px var(--mc, #ff4f6d), 0 0 18px var(--mc, #ff4f6d) !important; filter: brightness(1.15); }
+.zone:has(.mat-fx) .pc.sel::before { display: none; }
+@keyframes mfIn { from { transform: scale(0.1); opacity: 0; } }
+@keyframes mfPulse { from { transform: scale(0.92); opacity: 0.85; } to { transform: scale(1.06); opacity: 1; } }
+@keyframes mfRise { from { transform: scaleY(0); opacity: 0; } }
+@keyframes mfFlick { from { transform: scaleY(0.9) scaleX(0.95); opacity: 0.7; } to { transform: scaleY(1.05) scaleX(1.05); opacity: 0.95; } }
+@keyframes mfRing { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+
+.mat-banner {
+  --mc: #3d8bff;
+  position: absolute; left: 50%; top: 12%; transform: translateX(-50%); z-index: 12;
+  width: min(880px, 70%); padding: 10px 20px 12px; display: grid; justify-items: center; gap: 8px;
+  background: linear-gradient(180deg, rgba(14, 30, 52, 0.95), rgba(8, 18, 34, 0.95));
+  border-top: 1px solid #5c86b8; border-bottom: 1px solid #5c86b8;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); pointer-events: none;
+  animation: mbIn 0.25s ease-out;
+}
+.mat-banner.mat-X { --mc: #d9a42c; }
+.mat-banner.mat-S { --mc: #b9c7d6; }
+.mat-banner.mat-F { --mc: #9a5cff; }
+.mb-title { font-size: 15px; font-weight: 700; color: #e9f1fa; letter-spacing: 0.01em; }
+.mb-marks { display: flex; gap: 4px; }
+.mb-mark {
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
+  font-size: 14px; font-weight: 900; color: #5d6f84;
+  background: radial-gradient(circle at 50% 35%, #2a3746, #151f2b);
+  box-shadow: inset 0 0 0 2px #3a4a5c;
+}
+.mb-mark.on {
+  color: #fff;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--mc) 55%, #fff), var(--mc) 55%, color-mix(in srgb, var(--mc) 60%, #000));
+  box-shadow: inset 0 0 0 2px #cfe2ff, 0 0 10px var(--mc);
+}
+.mb-mark.new { animation: mbPop 0.35s cubic-bezier(0.2, 1.8, 0.4, 1); }
+@keyframes mbIn { from { opacity: 0; transform: translateX(-50%) scaleY(0.4); } }
+@keyframes mbPop { from { transform: scale(0.3); } }
+@media (max-width: 760px) {
+  .mat-banner { width: 94%; top: 9%; padding: 8px 14px 10px; }
+  .mb-title { font-size: 13px; }
+  .mb-mark { width: 24px; height: 24px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-orb, .mf-pillar, .mf-ring, .mb-mark.new, .mat-banner { animation: none; }
+}

@@ -128,6 +128,50 @@ function StatPlate({ view }: { view: CardView }) {
   );
 }
 
+/* ───────────── 소환 소재 고르기 ───────────── */
+type MatKind = 'L' | 'X' | 'S' | 'F' | 'M';
+function matKindOf(hint: string | null | undefined): MatKind | null {
+  if (!hint) return null;
+  if (hint.includes('링크 소재')) return 'L';
+  if (hint.includes('엑시즈 소재를 선택')) return 'X';
+  if (hint.includes('싱크로 소재')) return 'S';
+  if (hint.includes('융합 소재')) return 'F';
+  if (hint.includes('소재로 할')) return 'M';
+  return null;
+}
+const MAT_TITLE: Record<MatKind, string> = {
+  L: '링크 소재로 할 카드를 지정하세요',
+  X: '엑시즈 소재로 할 카드를 지정하세요',
+  S: '싱크로 소재로 할 카드를 지정하세요',
+  F: '융합 소재로 할 카드를 지정하세요',
+  M: '소재로 할 카드를 지정하세요',
+};
+/** 위쪽 띠: 무엇을 고르는지 + 고른 수만큼 켜지는 표식 */
+function MatBanner({ kind, prompt, picks }: { kind: MatKind; prompt: Extract<Prompt, { kind: 'select' | 'unselect' }>; picks: number }) {
+  let filled: number;
+  let total: number;
+  if (prompt.kind === 'select') {
+    filled = picks;
+    total = Math.min(8, Math.max(prompt.min, picks + (picks < prompt.max ? 1 : 0)));
+  } else {
+    filled = prompt.unselect.length;
+    total = filled + (prompt.canFinish ? 0 : 1);
+  }
+  const mark = kind === 'M' ? '✦' : kind;
+  return (
+    <div className={`mat-banner mat-${kind}`} role="status">
+      <span className="mb-title">{MAT_TITLE[kind]}</span>
+      <span className="mb-marks">
+        {Array.from({ length: Math.max(1, total) }, (_, i) => (
+          <span key={i} className={`mb-mark${i < filled ? ' on' : ''}${i === filled - 1 ? ' new' : ''}`}>
+            {mark}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 function Piece({
   view,
   onClick,
@@ -474,6 +518,22 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
     return null;
   }, [prompt]);
 
+  // 소환 소재 고르기면 소재 종류 (링크/엑시즈/싱크로/융합/기타)
+  const matKind = useMemo((): MatKind | null => {
+    if (!prompt || (prompt.kind !== 'select' && prompt.kind !== 'unselect')) return null;
+    return matKindOf(prompt.hint);
+  }, [prompt]);
+  const matCount = prompt?.kind === 'unselect' ? prompt.unselect.length : prompt?.kind === 'select' ? picks.length : 0;
+  const prevMat = useRef(0);
+  // 소재를 필드에서 고를 때는 열려 있던 묘지·엑스트라 덱 창을 닫아 필드를 보이게 한다
+  useEffect(() => {
+    if (matKind && fieldPick) setPanel(null);
+  }, [matKind, fieldPick]);
+  useEffect(() => {
+    if (matKind && matCount > prevMat.current) sfx.material(matCount);
+    prevMat.current = matCount;
+  }, [matKind, matCount]);
+
   if (!st) return <div className="duel-loading">듀얼을 준비하는 중…</div>;
   // 효과로 카드명이 바뀐 카드(예: BC ③으로 장착)를 보고 있으면 그 사실을 알린다
   const aliased = detail ? st.view.players.flatMap((pl) => [...pl.mzone, ...pl.szone]).find((c) => c && c.code === detail && c.nameAs) : null;
@@ -542,6 +602,13 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
             onHover={() => view.code && setDetail(view.code)}
             onClick={() => clickCard(ref, view.code)}
           />
+        )}
+        {view && selected && matKind && (
+          <span className={`mat-fx mat-${matKind}`} aria-hidden="true">
+            <i className="mf-pillar" />
+            <i className="mf-orb" />
+            <i className="mf-ring" />
+          </span>
         )}
         {view && l === LOC.MZONE && <StatPlate view={view} />}
         {view && l !== LOC.MZONE && view.scaleL !== undefined && !isFaceDown(view.pos) && (
@@ -683,7 +750,8 @@ export function DuelScreen({ ctl, onExit, anim = 'normal', autoPlace = false }: 
   const ringTotal = prompt && (prompt.kind === 'idle' || prompt.kind === 'battle') ? 90 : 30;
 
   return (
-    <div className={`duel${s.mode === 'replay' ? ' is-replay' : ''}`}>
+    <div className={`duel${s.mode === 'replay' ? ' is-replay' : ''}${matKind && fieldPick ? ' mat-mode' : ''}`}>
+      {matKind && fieldPick && prompt && (prompt.kind === 'select' || prompt.kind === 'unselect') && <MatBanner kind={matKind} prompt={prompt} picks={picks.length} />}
       <div className="m-bar" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="m-btn" onClick={() => setInfoOpen(true)}>
           카드 정보
@@ -1216,7 +1284,7 @@ function PromptBar({
       );
   } else if (prompt && fieldPick && prompt.kind === 'select') {
     tone = 'tone-pick';
-    text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.min === prompt.max ? prompt.min : `${prompt.min}~${prompt.max}`}장${prompt.max > 1 ? `, ${picks.length}장 고름${picks.length ? ' · 다시 누르면 뺍니다' : ''}` : ''})`;
+    text = matKindOf(prompt.hint) ? (picks.length ? '고른 카드를 다시 누르면 뺍니다' : '빛나는 카드를 누르세요') : `${prompt.hint ?? '카드를 고르세요'} (${prompt.min === prompt.max ? prompt.min : `${prompt.min}~${prompt.max}`}장${prompt.max > 1 ? `, ${picks.length}장 고름${picks.length ? ' · 다시 누르면 뺍니다' : ''}` : ''})`;
     const ok = picks.length >= prompt.min && picks.length <= prompt.max;
     actions = (
       <>
@@ -1234,7 +1302,7 @@ function PromptBar({
     );
   } else if (prompt && fieldPick && prompt.kind === 'unselect') {
     tone = 'tone-pick';
-    text = `${prompt.hint ?? '카드를 고르세요'} (${prompt.unselect.length}장 고름${prompt.unselect.length ? ', 고른 카드를 다시 누르면 뺍니다' : ''})`;
+    text = matKindOf(prompt.hint) ? (prompt.unselect.length ? '고른 카드를 다시 누르면 뺍니다' : '빛나는 카드를 누르세요') : `${prompt.hint ?? '카드를 고르세요'} (${prompt.unselect.length}장 고름${prompt.unselect.length ? ', 고른 카드를 다시 누르면 뺍니다' : ''})`;
     if (prompt.canFinish || prompt.canCancel)
       actions = (
         <button type="button" className="bar-btn" onClick={() => send({ kind: 'unselect', i: null })}>

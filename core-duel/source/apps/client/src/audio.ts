@@ -2,6 +2,7 @@
 type Track = 'menu' | 'duel' | null;
 
 let ctx: AudioContext | null = null;
+let noiseBuf: AudioBuffer | null = null;
 let master: GainNode;
 let sfxBus: GainNode;
 let bgmBus: GainNode;
@@ -103,12 +104,15 @@ function noise(o: { t?: number; dur: number; vol?: number; from: number; to?: nu
   const c = ensure();
   if (!c || c.state !== 'running') return;
   const t = (o.t ?? c.currentTime) + 0.002;
-  const len = Math.ceil(c.sampleRate * (o.dur + 0.05));
-  const buf = c.createBuffer(1, len, c.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  // 잡음 버퍼는 한 번만 만들고 시작 위치를 바꿔 가며 쓴다
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
   const src = c.createBufferSource();
-  src.buffer = buf;
+  src.buffer = noiseBuf;
+  src.loop = true;
   const f = c.createBiquadFilter();
   f.type = o.type ?? 'bandpass';
   f.Q.value = o.q ?? 1;
@@ -119,7 +123,7 @@ function noise(o: { t?: number; dur: number; vol?: number; from: number; to?: nu
   g.gain.exponentialRampToValueAtTime(o.vol ?? 0.3, t + (o.a ?? 0.01));
   g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
   src.connect(f).connect(g).connect(o.bus ?? sfxBus);
-  src.start(t);
+  src.start(t, Math.random() * 2);
   src.stop(t + o.dur + 0.05);
 }
 
@@ -134,6 +138,13 @@ export const sfx = {
   /** 카드를 고르거나 올려 둘 때 */
   pick() {
     tone({ f: 880, f2: 1320, dur: 0.08, type: 'sine', vol: 0.1 });
+  },
+  /** 소환 소재로 고를 때: 기를 모으는 소리 */
+  material(n: number) {
+    const t = now();
+    noise({ t, dur: 0.45, from: 300, to: 3500, vol: 0.14, type: 'bandpass', q: 2, a: 0.3 });
+    tone({ t: t + 0.05, f: midi(62 + n * 2), f2: midi(74 + n * 2), dur: 0.4, type: 'sawtooth', vol: 0.05, cutoff: 2400 });
+    tone({ t: t + 0.3, f: midi(86 + n * 2), dur: 0.35, type: 'sine', vol: 0.08 });
   },
   /** 카드를 필드에 놓기 */
   place() {
@@ -230,40 +241,102 @@ export const sfx = {
 
 /* ───────── 배경음 ───────── */
 // 4마디 진행을 반복한다. 마디마다 화음(패드) + 8분 아르페지오 + 베이스 + 북
-const SONGS: Record<'menu' | 'duel', { bpm: number; chords: number[][]; bass: number[]; drums: boolean; arpType: OscillatorType }> = {
-  // 잔잔한 D장조 계열: D - Bm - G - A
-  menu: { bpm: 84, chords: [[62, 66, 69, 74], [59, 62, 66, 71], [55, 59, 62, 67], [57, 61, 64, 69]], bass: [38, 35, 31, 33], drums: false, arpType: 'triangle' },
-  // 긴장감 있는 A단조: Am - F - G - Em(→E)
-  duel: { bpm: 112, chords: [[57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67], [52, 56, 59, 64]], bass: [33, 29, 31, 28], drums: true, arpType: 'sawtooth' },
+// 홈 곡: 잔잔한 D장조 D - Bm - G - A
+const SONGS = {
+  menu: { bpm: 84, chords: [[62, 66, 69, 74], [59, 62, 66, 71], [55, 59, 62, 67], [57, 61, 64, 69]], bass: [38, 35, 31, 33], arpType: 'triangle' as OscillatorType },
 };
 
+// 듀얼 곡: D단조 150bpm. 16분 베이스 오스티나토 + 엇박 현악 스타카토 + 달리는 북 + 금관 동기.
+// 8마디 한 바퀴: Dm Dm B♭ B♭ C C A A (마지막 A장조로 긴장을 끌어올렸다가 다시 Dm으로)
+const DUEL = {
+  bpm: 150,
+  roots: [38, 38, 34, 34, 36, 36, 33, 33],
+  chords: [[62, 65, 69], [62, 65, 69], [58, 62, 65], [58, 62, 65], [60, 64, 67], [60, 64, 67], [57, 61, 64], [57, 61, 64]],
+  // 금관 동기 (박 단위 시작, 길이, 음) — 홀수 마디에서 울린다
+  motif: [
+    [[0, 1.5, 74], [1.5, 0.5, 72], [2, 1, 69], [3, 1, 72]],
+    [[0, 1.5, 70], [1.5, 0.5, 69], [2, 2, 65]],
+    [[0, 1.5, 72], [1.5, 0.5, 74], [2, 1, 76], [3, 1, 79]],
+    [[0, 1, 76], [1, 1, 73], [2, 2, 69]],
+  ] as number[][][],
+};
+
+function brass(t: number, f: number, dur: number, vol: number) {
+  // 톱니파 두 개를 살짝 어긋나게 + 저역 통과 필터 열림으로 금관 느낌
+  const c = ensure();
+  if (!c || c.state !== 'running') return;
+  for (const det of [-7, 7]) {
+    const osc = c.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = f;
+    osc.detune.value = det;
+    const fl = c.createBiquadFilter();
+    fl.type = 'lowpass';
+    fl.Q.value = 2;
+    fl.frequency.setValueAtTime(500, t);
+    fl.frequency.exponentialRampToValueAtTime(2600, t + 0.08);
+    fl.frequency.exponentialRampToValueAtTime(1200, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.04);
+    g.gain.setValueAtTime(vol * 0.8, t + Math.max(0.05, dur - 0.08));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+    osc.connect(fl).connect(g).connect(bgmBus);
+    osc.start(t);
+    osc.stop(t + dur + 0.1);
+  }
+}
+
+function scheduleDuelBar(t0: number) {
+  const beat = 60 / DUEL.bpm;
+  const s16 = beat / 4;
+  const i = bar % 8;
+  const root = DUEL.roots[i];
+  const chord = DUEL.chords[i];
+  const loop = Math.floor(bar / 8);
+  // 베이스: 16분음표로 근음을 두드리고 가끔 옥타브로 튄다
+  for (let k = 0; k < 16; k++) {
+    const n = k % 4 === 3 || k === 10 ? root + 12 : root;
+    tone({ t: t0 + k * s16, f: midi(n), dur: s16 * 0.85, type: 'sawtooth', vol: 0.06, cutoff: 700, q: 4, bus: bgmBus });
+  }
+  tone({ t: t0, f: midi(root - 12), dur: beat * 2, type: 'sine', vol: 0.12, bus: bgmBus });
+  // 현악 스타카토: 8분 엇박
+  for (let k = 0; k < 4; k++) for (const n of chord) tone({ t: t0 + k * beat + beat / 2, f: midi(n), dur: 0.12, type: 'sawtooth', vol: 0.016, cutoff: 3200, bus: bgmBus });
+  // 아래 깔리는 패드 (긴장 유지)
+  for (const n of chord) tone({ t: t0, f: midi(n - 12), dur: beat * 4.05, type: 'sawtooth', vol: 0.012, a: beat, cutoff: 900, bus: bgmBus });
+  // 금관 동기: 첫 바퀴는 쉬고 두 번째 바퀴부터
+  if (loop > 0 && i % 2 === 0) for (const [b, d, n] of DUEL.motif[i / 2]) brass(t0 + b * beat, midi(n), d * beat * 0.95, 0.03);
+  // 북
+  for (let b = 0; b < 4; b++) {
+    const tb = t0 + b * beat;
+    if (b === 0 || b === 2) tone({ t: tb, f: 120, f2: 38, dur: 0.25, type: 'sine', vol: 0.32, bus: bgmBus });
+    if (b === 1 || b === 3) {
+      noise({ t: tb, dur: 0.18, from: 2200, vol: 0.11, type: 'bandpass', q: 0.6, bus: bgmBus });
+      tone({ t: tb, f: 210, f2: 150, dur: 0.1, type: 'triangle', vol: 0.08, bus: bgmBus });
+    }
+    if (b === 1) tone({ t: tb + beat / 2, f: 120, f2: 38, dur: 0.2, type: 'sine', vol: 0.24, bus: bgmBus });
+    for (let h = 0; h < 4; h++) noise({ t: tb + h * s16, dur: 0.03, from: 9000, vol: h % 2 ? 0.012 : 0.022, type: 'highpass', bus: bgmBus });
+  }
+  // 두 마디마다 심벌, 마지막 마디는 탐탐 필인 + 상승 잡음
+  if (i % 2 === 0) noise({ t: t0, dur: 1.2, from: 6000, vol: 0.035, type: 'highpass', bus: bgmBus });
+  if (i === 7) {
+    [0, 1, 2, 3, 4, 5].forEach((k) => tone({ t: t0 + beat * 2 + k * (beat / 3), f: 180 - k * 18, f2: 70, dur: 0.22, type: 'sine', vol: 0.2, bus: bgmBus }));
+    noise({ t: t0 + beat * 2, dur: beat * 2, from: 400, to: 7000, vol: 0.05, type: 'bandpass', q: 1.5, a: beat * 1.9, bus: bgmBus });
+  }
+  bar++;
+  return beat * 4;
+}
+
 function scheduleBar(track: 'menu' | 'duel', t0: number) {
-  const song = SONGS[track];
+  if (track === 'duel') return scheduleDuelBar(t0);
+  const song = SONGS.menu;
   const beat = 60 / song.bpm;
   const ci = bar % song.chords.length;
   const chord = song.chords[ci];
-  // 패드
-  for (const n of chord) tone({ t: t0, f: midi(n), dur: beat * 4.1, type: 'sawtooth', vol: 0.018, a: beat * 0.8, cutoff: track === 'duel' ? 1400 : 900, bus: bgmBus, detune: Math.random() * 8 - 4 });
-  // 베이스
-  for (let b = 0; b < 4; b++) {
-    if (track === 'menu' && b % 2) continue;
-    tone({ t: t0 + b * beat, f: midi(song.bass[ci]), dur: beat * (track === 'menu' ? 1.9 : 0.9), type: 'triangle', vol: 0.11, bus: bgmBus, cutoff: 600 });
-  }
-  // 아르페지오 (8분음표)
-  const pattern = track === 'duel' ? [0, 2, 1, 3, 2, 1, 3, 2] : [0, 1, 2, 3, 2, 1, 2, 3];
-  for (let i = 0; i < 8; i++) {
-    const n = chord[pattern[i]] + 12;
-    tone({ t: t0 + i * (beat / 2), f: midi(n), dur: beat * 0.45, type: song.arpType, vol: track === 'duel' ? 0.022 : 0.03, bus: bgmBus, cutoff: track === 'duel' ? 2600 : 2000 });
-  }
-  // 북: 킥은 1·3박, 스네어는 2·4박, 하이햇은 8분
-  if (song.drums) {
-    for (let b = 0; b < 4; b++) {
-      const tb = t0 + b * beat;
-      if (b % 2 === 0) tone({ t: tb, f: 110, f2: 40, dur: 0.22, type: 'sine', vol: 0.22, bus: bgmBus });
-      else noise({ t: tb, dur: 0.16, from: 1800, vol: 0.06, type: 'bandpass', q: 0.7, bus: bgmBus });
-      noise({ t: tb + beat / 2, dur: 0.04, from: 8000, vol: 0.025, type: 'highpass', bus: bgmBus });
-    }
-  }
+  for (const n of chord) tone({ t: t0, f: midi(n), dur: beat * 4.1, type: 'sawtooth', vol: 0.018, a: beat * 0.8, cutoff: 900, bus: bgmBus, detune: Math.random() * 8 - 4 });
+  for (let b = 0; b < 4; b += 2) tone({ t: t0 + b * beat, f: midi(song.bass[ci]), dur: beat * 1.9, type: 'triangle', vol: 0.11, bus: bgmBus, cutoff: 600 });
+  const pattern = [0, 1, 2, 3, 2, 1, 2, 3];
+  for (let k = 0; k < 8; k++) tone({ t: t0 + k * (beat / 2), f: midi(chord[pattern[k]] + 12), dur: beat * 0.45, type: song.arpType, vol: 0.03, bus: bgmBus, cutoff: 2000 });
   bar++;
   return beat * 4;
 }
